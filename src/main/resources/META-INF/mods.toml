@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="better_whips"
+version="${mod_version}"
+displayName="Better Whips"
+logoFile="icon.png"
+authors="bhsyx"
+description='''Better Whips expands Minecraft combat with physics-driven whips, distinct weapon behaviors, configurable combat options, and the Whipmaster villager profession.
+
+更好的鞭子：基于物理模拟的鞭子战斗，包含具有不同攻击方式的武器、可配置的战斗选项与鞭师村民职业。'''
+
+[[dependencies.better_whips]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.better_whips]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.20.2)"
+ordering="NONE"
+side="BOTH"

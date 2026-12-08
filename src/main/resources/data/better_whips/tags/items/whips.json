@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "#better_whips:physical_whips",
+    "#better_whips:summon_whips"
+  ]
+}

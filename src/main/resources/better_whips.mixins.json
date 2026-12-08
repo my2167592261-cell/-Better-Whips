@@ -1,0 +1,35 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.betterwhips.client.mixin",
+  "refmap": "better_whips.refmap.json",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "MouseHandlerCastlevaniaMixin",
+    "LocalPlayerWhipSlowdownMixin",
+    "PlayerModelWhipMixin",
+    "LevelRendererWhipViewMixin",
+    "EntityDispatcherWhipShadowMixin",
+    "ItemInHandLayerWhipContextMixin",
+    "ItemInHandRendererWhipContextMixin",
+    "GameRendererWhipDepthMixin",
+    "GameRendererPossessionLateMixin",
+    "GameRendererFovAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  },
+  "mixins": [
+    "LightningBoltAccessor",
+    "LivingEntityHurtStateAccessor",
+    "ConfluenceAttachmentSummonMixin",
+    "ConfluenceSummonTargetMixin",
+    "ConfluenceMinionFocusMixin",
+    "PlayerWitherArmorMixin",
+    "LivingEntityWitherArmorMixin",
+    "MobWhipmasterMovementMixin",
+    "EntitySculkSoundOriginMixin",
+    "PlayerSculkSoundOriginMixin",
+    "DestructionToolEnchantmentMixin"
+  ]
+}

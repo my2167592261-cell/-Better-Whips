@@ -1,0 +1,39 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "combat",
+  "pattern": [
+    "ESD",
+    "OCO",
+    "QKW"
+  ],
+  "key": {
+    "E": {
+      "item": "minecraft:echo_shard"
+    },
+    "S": {
+      "item": "minecraft:sculk_shrieker"
+    },
+    "D": {
+      "item": "minecraft:disc_fragment_5"
+    },
+    "O": {
+      "item": "better_whips:deep_dark_soul"
+    },
+    "C": {
+      "item": "minecraft:sculk_sensor"
+    },
+    "Q": {
+      "item": "minecraft:silence_armor_trim_smithing_template"
+    },
+    "K": {
+      "item": "minecraft:sculk_catalyst"
+    },
+    "W": {
+      "item": "minecraft:ward_armor_trim_smithing_template"
+    }
+  },
+  "result": {
+    "item": "better_whips:sculk_whip",
+    "count": 1
+  }
+}
