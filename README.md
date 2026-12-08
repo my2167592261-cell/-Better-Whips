@@ -13,7 +13,7 @@ Minecraft 1.20.1 · Forge · Mod version 3.0.0 · Java 17
 
  Source
 
-This repository contains the Forge 1.20.1 source code, shaders, translations and gameplay configuration. Build scripts and game assets are maintained separately.
+This repository contains the Forge 1.20.1 source code, shaders, translations and gameplay configuration.
 
  License
 
