@@ -5,7 +5,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.betterwhips.BetterWhipsMod;
 import net.minecraft.client.model.geom.EntityModelSet;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
@@ -13,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
-public final class SeaRippleWhipItemRenderer extends BlockEntityWithoutLevelRenderer {
+public final class SeaRippleWhipItemRenderer extends WhipItemRendererBase {
     private static final RenderType MC_RENDER_TYPE = RenderType.entityTranslucent(WhipModelAppearance.mcTexture(WhipModelAppearance.Weapon.UNTAMED_SEA));
 
     public SeaRippleWhipItemRenderer(BlockEntityRenderDispatcher dispatcher, EntityModelSet models) {
@@ -21,7 +20,7 @@ public final class SeaRippleWhipItemRenderer extends BlockEntityWithoutLevelRend
     }
 
     @Override
-    public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack poseStack,
+    protected void renderWhip(ItemStack stack, ItemDisplayContext context, PoseStack poseStack,
                              MultiBufferSource buffers, int packedLight, int packedOverlay) {
         boolean held = context.firstPerson()
                 || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND

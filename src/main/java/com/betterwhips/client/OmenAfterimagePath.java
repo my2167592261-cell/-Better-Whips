@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Continuous ribbon geometry; input positions track the CENTER of the 2-block body. */
 public final class OmenAfterimagePath {
     public static final double BODY_LENGTH = 2.0D;
     public static final double TOTAL_LENGTH = 6.0D;
@@ -17,7 +16,6 @@ public final class OmenAfterimagePath {
 
     private OmenAfterimagePath() {}
 
-    /** Oldest -> newest. Trim AFTER smoothing, 5-block center-to-tail arc: 1 block overlaps the body, 4 extend behind it. */
     public static List<Vec3> ribbon(List<Vec3> history) {
         List<Vec3> result = new ArrayList<>();
         if (history.isEmpty()) return result;
@@ -38,7 +36,6 @@ public final class OmenAfterimagePath {
         return result;
     }
 
-    /** One shared edge pair per path point: neighboring quads cannot split. */
     public static List<Section> sections(List<Vec3> path, Vec3 camera, double width, Vec3 headDirection) {
         List<Section> result = new ArrayList<>();
         if (path.size() < 2) return result;

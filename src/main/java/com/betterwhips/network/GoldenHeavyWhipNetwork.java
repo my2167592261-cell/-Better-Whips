@@ -32,15 +32,15 @@ public final class GoldenHeavyWhipNetwork {
         registrar.playToClient(
                 WhipShockwavePayload.TYPE,
                 WhipShockwavePayload.STREAM_CODEC,
-                GoldenHeavyWhipClientNetwork::handleShockwave);
+                () -> GoldenHeavyWhipClientNetwork::handleShockwave);
         registrar.playToClient(
                 AttackSpeedStacksPayload.TYPE,
                 AttackSpeedStacksPayload.STREAM_CODEC,
-                GoldenHeavyWhipClientNetwork::handleAttackSpeedStacks);
+                () -> GoldenHeavyWhipClientNetwork::handleAttackSpeedStacks);
         registrar.playToClient(
                 HitGlowBurstPayload.TYPE,
                 HitGlowBurstPayload.STREAM_CODEC,
-                GoldenHeavyWhipClientNetwork::handleHitGlowBurst);
+                () -> GoldenHeavyWhipClientNetwork::handleHitGlowBurst);
     }
 
     public static void sendPrecisionAttack() {

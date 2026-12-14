@@ -35,10 +35,11 @@ public final class ModItems {
     public static final RegistryObject<Item> DEEP_DARK_SOUL = ITEMS.register("deep_dark_soul", () -> new com.betterwhips.item.DeepDarkSoulItem(new Item.Properties().rarity(Rarity.EPIC)));
     public static final RegistryObject<com.betterwhips.sculk.SculkWhipItem> SCULK_WHIP = ITEMS.register("sculk_whip", () -> new com.betterwhips.sculk.SculkWhipItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
     public static final RegistryObject<WitherWhipItem> WITHER_WHIP = ITEMS.register("wither_whip", () -> new WitherWhipItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
-    public static final RegistryObject<GoldenHeavyWhipItem> GOLDEN_HEAVY_WHIP = ITEMS.register("golden_heavy_whip", () -> new GoldenHeavyWhipItem(new Item.Properties().stacksTo(1).durability(500)));
-    public static final RegistryObject<DiamondBladeWhipItem> DIAMOND_BLADE_WHIP = ITEMS.register("diamond_blade_whip", () -> new DiamondBladeWhipItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).durability(1562)));
-    public static final RegistryObject<EmeraldWhipItem> EMERALD_WHIP = ITEMS.register("emerald_whip", () -> new EmeraldWhipItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).durability(1562)));
-    public static final RegistryObject<AmethystWhipItem> AMETHYST_WHIP = ITEMS.register("amethyst_whip", () -> new AmethystWhipItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).durability(1562)));
+    public static final RegistryObject<GoldenHeavyWhipItem> GOLDEN_HEAVY_WHIP = ITEMS.register("golden_heavy_whip", () -> new GoldenHeavyWhipItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON).durability(500)));
+    public static final RegistryObject<com.betterwhips.relay.RelayItem> CRIMSON_RELAY = ITEMS.register("crimson_relay", com.betterwhips.relay.RelayItem::new);
+    public static final RegistryObject<DiamondBladeWhipItem> DIAMOND_BLADE_WHIP = ITEMS.register("diamond_blade_whip", () -> new DiamondBladeWhipItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON).durability(1562)));
+    public static final RegistryObject<EmeraldWhipItem> EMERALD_WHIP = ITEMS.register("emerald_whip", () -> new EmeraldWhipItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON).durability(1562)));
+    public static final RegistryObject<AmethystWhipItem> AMETHYST_WHIP = ITEMS.register("amethyst_whip", () -> new AmethystWhipItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON).durability(1562)));
     public static final RegistryObject<TrainerWhipItem> TRAINER_WHIP = ITEMS.register("trainer_whip", () -> new TrainerWhipItem(new Item.Properties().stacksTo(1).durability(264)));
     public static final RegistryObject<SeaRippleWhipItem> UNTAMED_SEA_WHIP = ITEMS.register("untamed_sea_whip", () -> new SeaRippleWhipItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).durability(1562)));
     public static final RegistryObject<DestructionWhipItem> DESTRUCTION_WHIP = ITEMS.register("destruction_whip", () -> new DestructionWhipItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).durability(2032).fireResistant()));

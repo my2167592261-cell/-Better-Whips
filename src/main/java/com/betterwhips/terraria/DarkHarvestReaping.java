@@ -26,8 +26,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-/** One server-authoritative moving head per trigger. Arrivals, not launches,
- * cause damage; the same head then continues from that target to the next. */
 public final class DarkHarvestReaping {
     public static final double RANGE = 25.0D;
     public static final int MAX_TARGETS = 3;
@@ -74,8 +72,7 @@ public final class DarkHarvestReaping {
         if(chain.hits>=MAX_TARGETS)return false;
         LivingEntity next=null;
         double nearest=Double.POSITIVE_INFINITY;
-        // Preserve the original 25-block search sphere. Only the hop origin
-        // advances; this never expands into a 75-block multi-hop attack.
+
         for(LivingEntity candidate:level.getEntitiesOfClass(LivingEntity.class,
                 new AABB(chain.origin,chain.origin).inflate(RANGE),
                 target->!chain.visited.contains(target.getUUID())&&eligible(level,owner,chain,target))){
@@ -91,8 +88,6 @@ public final class DarkHarvestReaping {
         return true;
     }
 
-    /** Called under TerrariaSummonMark's recursion guard, before new triggers
-     * are queued into ACTIVE. At most one target is hurt per chain per tick. */
     public static void tick(TickEvent.ServerTickEvent event) { tick(event.getServer()); }
 
     public static void tick(net.minecraft.server.MinecraftServer server) {
@@ -118,8 +113,7 @@ public final class DarkHarvestReaping {
                 if(TerrariaWhipDamage.hurtSummonIgnoringIFrames(target,
                         ModDamageTypes.terrariaSummonMark(chain.direct,owner),(float)WhipDamageConfig.darkHarvestReapDamage())){
                     target.setDeltaMovement(motion);target.hurtMarked=true;chain.hits++;
-                    // An authoritative impact is distinct from stopping a chain.
-                    // Clients burst these six glyphs, then start the next relay.
+
                     TerrariaWhipNetwork.broadcastDarkHarvestReap(level,chain.id,
                             DarkHarvestReapMotion.IMPACT_EVENT,center,center,chain.seed);
                 }
@@ -136,7 +130,6 @@ public final class DarkHarvestReaping {
 
     public static void clear(){ACTIVE.clear();nextId=0;}
 
-    /** Explicit teams/owners take precedence over the unteamed mob fallback. */
     static boolean sameFaction(LivingEntity first, LivingEntity second) {
         if (first.getTeam() != null || second.getTeam() != null)
             return first.getTeam() != null && first.getTeam().equals(second.getTeam());

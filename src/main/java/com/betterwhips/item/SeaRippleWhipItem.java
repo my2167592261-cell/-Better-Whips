@@ -30,7 +30,6 @@ public final class SeaRippleWhipItem extends WhipItem {
     public static final int RIGHT_CHARGE_TICKS = 20 * 3;
     private static final int ENCHANTMENT_VALUE = 12;
 
-
     public SeaRippleWhipItem(Properties properties) { super(properties); }
 
     @Override
@@ -83,6 +82,6 @@ public final class SeaRippleWhipItem extends WhipItem {
 
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        com.betterwhips.client.WhipClientExtensions.seaRippleWhip(consumer);
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) com.betterwhips.client.WhipClientExtensions.seaRippleWhip(consumer);
     }
 }

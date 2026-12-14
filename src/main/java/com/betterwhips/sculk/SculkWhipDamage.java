@@ -1,6 +1,5 @@
 package com.betterwhips.sculk;
 
-/** Base damage values: Minecraft experience LEVEL, not accumulated XP points. */
 public final class SculkWhipDamage {
     private SculkWhipDamage() {}
     public static float melee(int level) {
@@ -11,7 +10,7 @@ public final class SculkWhipDamage {
         return (float)com.betterwhips.config.WhipDamageConfig.sculkSonic(level <= 20 ? 0 : level <= 30 ? 1 : 2);
     }
     public static boolean canUse(int level) { return level > 10; }
-    /** XP points, not levels. Round up because vanilla XP is integral. */
+
     public static int experienceCost(double actualDamage) {
         return Double.isFinite(actualDamage) && actualDamage > 0 ? (int)Math.ceil(actualDamage) : 0;
     }

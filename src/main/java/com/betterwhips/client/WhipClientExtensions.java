@@ -12,10 +12,13 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import java.util.function.Consumer;
 
-/** Renderer construction and hand transforms stay outside common item bytecode. */
 @OnlyIn(Dist.CLIENT)
 public final class WhipClientExtensions {
     private WhipClientExtensions() {}
+
+    public static void castlevaniaWhip(Consumer<IClientItemExtensions> consumer) {
+        CastlevaniaWhipRenderer.initialize(consumer);
+    }
 
     public static void amethystWhip(Consumer<IClientItemExtensions> consumer) {
         Minecraft minecraft = Minecraft.getInstance();
@@ -365,7 +368,6 @@ public final class WhipClientExtensions {
         consumer.accept(new IClientItemExtensions(){
             @Override
             public BlockEntityWithoutLevelRenderer getCustomRenderer(){return renderer;}
-
 
         });
     }

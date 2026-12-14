@@ -128,10 +128,7 @@ public final class DestructionWhipCombat {
     private static final List<WhipShockwavePulse> ACTIVE_SHOCKWAVES = new ArrayList<>();
     private static final List<PendingLaserVolley> ACTIVE_LASER_VOLLEYS = new ArrayList<>();
 
-
     private DestructionWhipCombat() {}
-
-
 
     public static void begin(ServerLevel level, Player player, InteractionHand hand) {
         beginChargedSlam(level, player, hand);
@@ -633,7 +630,6 @@ public final class DestructionWhipCombat {
         boolean matches(ServerLevel level, InteractionHand hand, HumanoidArm arm) {
             return originalLevel == level && this.hand == hand && this.arm == arm;
         }
-
 
         Vec3 segmentMidpoint(int segmentIndex) {
             int i = Mth.clamp(segmentIndex, 0, SEGMENTS - 1);
@@ -2203,7 +2199,7 @@ public final class DestructionWhipCombat {
                     pulse.impact.x + currentOuter + 2.0D, level.getMaxBuildHeight(),
                     pulse.impact.z + currentOuter + 2.0D);
             for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, area,
-                    living -> living.isAlive() && !isOwnerFriendly(owner, living))) {
+                    living -> living.isAlive() && !WhipEntityTargeting.fixture(living) && !isOwnerFriendly(owner, living))) {
                 if (pulse.hitEntityIds.contains(victim.getId())) {
                     continue;
                 }
@@ -2436,7 +2432,6 @@ public final class DestructionWhipCombat {
         if (!damaged) {
             return 0.0F;
         }
-
 
         WhipEnchantmentCompat.doPostAttackEffectsWithItemSource(level, target, source, weapon);
         target.setDeltaMovement(motionBefore);

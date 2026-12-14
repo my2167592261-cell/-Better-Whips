@@ -10,8 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityWitherArmorMixin {
-    // Vanilla armor, Resistance and protection enchantments have already been applied.
-    // Absorption hearts have not yet been consumed.
+
     @Inject(method = "getDamageAfterMagicAbsorb", at = @At("RETURN"), cancellable = true, require = 1)
     private void betterWhips$applyWitherArmor(DamageSource source, float amount, CallbackInfoReturnable<Float> cir) {
         if ((Object)this instanceof WitherWhipProtection.DamageScope scope) {

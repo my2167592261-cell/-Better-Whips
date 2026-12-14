@@ -26,7 +26,6 @@ public final class TerrariaWhipItem extends WhipItem {
         this(properties, kind, TerrariaWhipDefinition.get(kind));
     }
 
-    /** Reuse an implemented motion while supplying independent stats, mark and hit effects. */
     public TerrariaWhipItem(Properties properties, TerrariaWhipMotion.Kind kind, TerrariaWhipDefinition definition) {
         super(properties);
         this.kind=java.util.Objects.requireNonNull(kind);
@@ -52,7 +51,7 @@ public final class TerrariaWhipItem extends WhipItem {
 
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        com.betterwhips.client.WhipClientExtensions.terrariaWhip(consumer, kind);
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) com.betterwhips.client.WhipClientExtensions.terrariaWhip(consumer, kind);
     }
 
     @Override
@@ -68,8 +67,7 @@ public final class TerrariaWhipItem extends WhipItem {
 
     @Override
     public int getDefaultTooltipHideFlags(ItemStack stack){
-        // Direct whip hits use the custom combat damage, not the zero-damage
-        // vanilla melee attribute. Show the actual configured stats below.
+
         return ItemStack.TooltipPart.MODIFIERS.getMask();
     }
 

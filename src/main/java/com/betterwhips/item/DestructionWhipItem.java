@@ -149,6 +149,6 @@ public final class DestructionWhipItem extends WhipItem {
 
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        com.betterwhips.client.WhipClientExtensions.destructionWhip(consumer);
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) com.betterwhips.client.WhipClientExtensions.destructionWhip(consumer);
     }
 }

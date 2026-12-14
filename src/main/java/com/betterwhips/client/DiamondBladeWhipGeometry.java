@@ -46,7 +46,6 @@ final class DiamondBladeWhipGeometry {
         return INSTANCE;
     }
 
-
     private final List<CubeGeometry> handle;
     private final List<List<CubeGeometry>> segments;
     private final List<CubeGeometry> tip;

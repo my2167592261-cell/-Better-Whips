@@ -29,7 +29,7 @@ public abstract class ConfluenceSummonTargetMixin {
         Player player = ConfluenceSummonAdapter.owner(minion);
         if (player == null) return;
         LivingEntity target = SummonFramework.preferredTarget(player);
-        // Confluence already checked range, visibility and target eligibility.
+
         if (target != null && candidates.contains(target)) cir.setReturnValue(target);
     }
 }

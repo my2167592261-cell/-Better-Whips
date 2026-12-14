@@ -4,7 +4,6 @@ import com.betterwhips.BetterWhipsMod;
 import com.betterwhips.castlevania.CastlevaniaWhipKind;
 import net.minecraft.resources.ResourceLocation;
 
-/** Fixed model resource routing. There is no runtime appearance override. */
 final class WhipModelAppearance {
     private static final String MODEL_ROOT = "/assets/better_whips/models/entity/";
     enum Weapon {

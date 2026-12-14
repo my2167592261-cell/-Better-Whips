@@ -9,10 +9,6 @@ import net.minecraftforge.client.event.RegisterShadersEvent;
 
 import java.io.IOException;
 
-/** Continuous emissive ribbon sampled from one original projectile pixel row.
- * Geometry supplies the curve; GLSL preserves that row's RGB and alpha across
- * the width. There are no repeated sprites or synthetic light-core colors.
- */
 public final class OmenBeamRenderType extends RenderType {
     private static volatile ShaderInstance shader;
     private static final RenderType BEAM=create("better_whips_omen_shader_beam",

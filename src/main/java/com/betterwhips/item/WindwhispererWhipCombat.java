@@ -154,10 +154,7 @@ public final class WindwhispererWhipCombat {
     private static final Map<UUID, Long> NEXT_PRECISION_TICK = new HashMap<>();
     private static final List<WhipShockwavePulse> ACTIVE_SHOCKWAVES = new ArrayList<>();
 
-
     private WindwhispererWhipCombat() {}
-
-
 
     public static void begin(ServerLevel level, Player player, InteractionHand hand) {
         beginChargedSlam(level, player, hand);
@@ -657,7 +654,6 @@ public final class WindwhispererWhipCombat {
         boolean matches(ServerLevel level, InteractionHand hand, HumanoidArm arm) {
             return originalLevel == level && this.hand == hand && this.arm == arm;
         }
-
 
         void clearSyncedPrecisionPose() {
             syncedHandleAxis = Vec3.ZERO;
@@ -2051,7 +2047,7 @@ public final class WindwhispererWhipCombat {
                     pulse.impact.x + currentOuter + 2.0D, level.getMaxBuildHeight(),
                     pulse.impact.z + currentOuter + 2.0D);
             for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, area,
-                    living -> living.isAlive() && !isOwnerFriendly(owner, living))) {
+                    living -> living.isAlive() && !WhipEntityTargeting.fixture(living) && !isOwnerFriendly(owner, living))) {
                 if (pulse.hitEntityIds.contains(victim.getId())) {
                     continue;
                 }
@@ -2163,7 +2159,6 @@ public final class WindwhispererWhipCombat {
         Vec3 motionBefore = target.getDeltaMovement();
         boolean damaged = WhipAttackCompat.hurt(owner, target, weapon, source, enchantedDamage);
         if (!damaged) return false;
-
 
         WhipEnchantmentCompat.doPostAttackEffectsWithItemSource(level, target, source, weapon);
         target.setDeltaMovement(motionBefore);

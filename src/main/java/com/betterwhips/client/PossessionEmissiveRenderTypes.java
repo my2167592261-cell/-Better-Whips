@@ -6,10 +6,6 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 
-/** Unlit, nearest-sampled sphere frames plus a separate additive soft halo.
- * Every writer uses POSITION_TEX_COLOR. No entity light/overlay attributes
- * and no depth writes, including while a phantom fades.
- */
 final class PossessionEmissiveRenderTypes extends RenderType {
     static final RenderType HALO=create("better_whips_possession_omen_radial_glow",
             DefaultVertexFormat.POSITION_TEX_COLOR,VertexFormat.Mode.QUADS,4096,false,true,
@@ -28,8 +24,7 @@ final class PossessionEmissiveRenderTypes extends RenderType {
 
     static final RenderType FRAME_0=sprite("phantasmal_sphere_0.png");
     static final RenderType FRAME_1=sprite("phantasmal_sphere_1.png");
-    // One additive, full-bright texture pass for both projectile and ghosts.
-    // No coplanar entity/emissive pair and no depth writes.
+
     static final RenderType BOLT=create("better_whips_possession_omen_bolt",
             DefaultVertexFormat.POSITION_TEX_COLOR,VertexFormat.Mode.QUADS,16384,false,false,
             CompositeState.builder()

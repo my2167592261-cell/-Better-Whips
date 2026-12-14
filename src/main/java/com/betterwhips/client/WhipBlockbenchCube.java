@@ -6,7 +6,6 @@ import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Decodes unrotated Blockbench cuboids for the two renderers that also accept authored meshes. */
 final class WhipBlockbenchCube {
     record Quad(float[][] corners, float[] uv, int texture, float nx, float ny, float nz) {}
 

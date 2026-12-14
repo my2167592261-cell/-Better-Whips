@@ -52,6 +52,7 @@ public final class WhipAttackCompat {
     public static boolean canAttack(Player owner, Entity target, ItemStack weapon) {
         if (owner.level().isClientSide || weapon.isEmpty() || !(weapon.getItem() instanceof WhipItem)
                 || !WhipEntityTargeting.canContact(owner, target) || SummonFramework.isFriendly(owner, target)) return false;
+        target = WhipEntityTargeting.attackTarget(target);
         AttackEntityEvent event = new AttackEntityEvent(owner, target);
         AttackEntityEvent previousEvent = CUSTOM_EVENT.get();
         HitContext previousContext = ACTIVE.get();
@@ -67,7 +68,7 @@ public final class WhipAttackCompat {
     }
 
     public static boolean hurt(Player owner, Entity target, ItemStack weapon, DamageSource source, float damage) {
-        return hurt(owner, target, weapon, damage, amount -> target.hurt(source, amount));
+        return hurt(owner, target, weapon, damage, amount -> WhipEntityTargeting.hurtContact(target, source, amount));
     }
 
     public static boolean hurt(Player owner, Entity target, ItemStack weapon, float damage, DamageAttempt attempt) {
@@ -79,6 +80,7 @@ public final class WhipAttackCompat {
         if (!Float.isFinite(damage) || damage <= 0.0F || !WhipEntityTargeting.canContact(owner, target)
                 || SummonFramework.isFriendly(owner, target)) return false;
         LivingEntity victim = WhipEntityTargeting.livingParent(target);
+        target = WhipEntityTargeting.attackTarget(target);
         HitContext previousContext = ACTIVE.get();
         ACTIVE.set(new HitContext(owner, target, weapon));
         try {
@@ -88,6 +90,11 @@ public final class WhipAttackCompat {
             }
             if (!Float.isFinite(damage) || damage <= 0.0F) return false;
             float healthBefore = victim == null ? 0.0F : victim.getHealth();
+            if (victim == null) {
+                if (target instanceof net.minecraft.world.entity.decoration.HangingEntity hanging) {
+                    if (!owner.level().mayInteract(owner, hanging.getPos())) return false;
+                } else if (target.skipAttackInteraction(owner)) return false;
+            }
             if (!attempt.hurt(damage)) return false;
             if (victim != null) {
                 float lost = Math.max(0.0F, healthBefore - victim.getHealth());

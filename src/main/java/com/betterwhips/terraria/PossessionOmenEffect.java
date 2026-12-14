@@ -23,10 +23,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.UUID;
 
-/** Three sequential one-block phantasmal spheres on a consumed Possession omen.
- * All spawning, steering, collisions, and configured summon damage are server authoritative.
- * The client has only texture billboards and a predictive light trail.
- */
 public final class PossessionOmenEffect {
     public static final int PHANTOM_COUNT = 3;
     private static final int SPAWN_SEPARATION_TICKS = 8;
@@ -75,8 +71,7 @@ public final class PossessionOmenEffect {
     private PossessionOmenEffect() {}
 
     public static void activate(ServerLevel level, UUID owner, LivingEntity victim) {
-        // An omen is consumed at most once by TerrariaSummonMark. Never build an
-        // uncontrolled queue if a command or another mod produces many triggers.
+
         if (!victim.isAlive() || SEQUENCES.size() >= 128) return;
         SEQUENCES.add(new Sequence(level, owner, victim.getUUID()));
     }
@@ -96,8 +91,7 @@ public final class PossessionOmenEffect {
             ServerPlayer owner=server.getPlayerList().getPlayer(sequence.owner);
             if (victim == null || owner == null || owner.serverLevel()!=level || !SummonFramework.canAffect(owner,victim)) {it.remove();continue;}
             Vec3 position=choosePosition(level,victim,sequence.index);
-            // No valid open space in a sealed room: skip instead of placing a
-            // sprite *inside* solid blocks or force-loading distant chunks.
+
             if(position!=null){
                 Phantom phantom=new Phantom(sequence,position,++nextId,level.getGameTime()+FIRE_DELAY_TICKS);
                 PHANTOMS.add(phantom);
@@ -165,7 +159,6 @@ public final class PossessionOmenEffect {
         return target.getBoundingBox().getCenter();
     }
 
-    /** Horizontal spread 4-12 blocks; avoid solid volumes, fluids and preferably obstructed lines. */
     private static Vec3 choosePosition(ServerLevel level, LivingEntity target, int index) {
         Vec3 center=center(target);
         Vec3 fallback=null;
@@ -183,8 +176,7 @@ public final class PossessionOmenEffect {
                     ClipContext.Fluid.NONE,target)).getType()==HitResult.Type.MISS)return position;
         }
         if(fallback!=null)return fallback;
-        // If terrain completely encloses the target, prefer a safe pocket above it.
-        // Keep a radius of >=4 where possible, rather than spawning inside walls.
+
         for(int offset=0;offset<12;offset++){
             double y=center.y+2.0D+offset;
             Vec3 candidate=center.add(4.5D, y-center.y, 0);

@@ -109,7 +109,7 @@ public final class WitherWhipPhysics {
     private static final double BEND_COMPLIANCE = 1.75E-7D;
 
     private static final double TICK_VELOCITY_RETENTION = 0.986D;
-    // Wither whip is weightless on both logical sides.
+
     private static final double GRAVITY = 0.0D;
     private static final double COLLISION_RADIUS = 0.055D;
     private static final int DEPENETRATION_PASSES = 8;
@@ -470,7 +470,6 @@ public final class WitherWhipPhysics {
         return stack.isEmpty() ? null : stack.peek();
     }
 
-    // Only called inside the shadow dispatcher scope. Do not initialize or mutate STATES.
     static void renderShadow(PoseStack stack, RenderContext context, MultiBufferSource buffers) {
         if (!(context.holder instanceof Player player)||!holdsWhip(player,context.arm))return;
         HumanoidArm arm=context.arm;
@@ -544,7 +543,6 @@ public final class WitherWhipPhysics {
         }
         float partialTick = minecraft.getFrameTime();
 
-
         Matrix4f inverseHand = new Matrix4f(poseStack.last().pose());
         float determinant = inverseHand.determinant();
         if (!Float.isFinite(determinant) || Math.abs(determinant) < 1.0E-8F) {
@@ -603,8 +601,6 @@ public final class WitherWhipPhysics {
         }
     }
 
-    // The authored forward axis is -Z. Compute an upright roll for the whole neck
-    // segment (including its skull mesh), never a separate head rotation.
     private static Quaternionf boneRotation(Vector3f direction, Vec3 up, float idle, int segment) {
         Quaternionf base = new Quaternionf().rotationTo(0, 0, -1, direction.x, direction.y, direction.z);
         float blend = idle * (float)Mth.clamp((segment - 33.0D) / 11.0D, 0.0D, 1.0D);
@@ -612,7 +608,7 @@ public final class WitherWhipPhysics {
         Vec3 forward = new Vec3(direction.x, direction.y, direction.z).normalize();
         Vec3 right = forward.cross(up.normalize());
         double strength = right.length();
-        // Near vertical, fade the world-up constraint instead of flipping 180 degrees.
+
         if (strength < 1e-5D) return base;
         right = right.normalize();
         Vec3 correctedUp = right.cross(forward).normalize();
@@ -1369,8 +1365,6 @@ public final class WitherWhipPhysics {
             }
         }
 
-        // Use the vanilla Wither boss's smoke particle, not potion-effect particles.
-        // Stratify random samples over the whole solved lash, even when not attacking.
         private void emitWitherBodyParticles(ClientLevel level, Player player) {
             Player viewer = Minecraft.getInstance().player;
             if (!initialized || viewer == null || !player.isAlive() || player.isSpectator()) return;

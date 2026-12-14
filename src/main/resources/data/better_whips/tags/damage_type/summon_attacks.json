@@ -1,9 +1,0 @@
-{
-  "replace": false,
-  "values": [
-    {
-      "id": "terra_entity:summoner",
-      "required": false
-    }
-  ]
-}

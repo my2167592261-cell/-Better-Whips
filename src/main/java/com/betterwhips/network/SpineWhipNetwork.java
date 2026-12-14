@@ -32,11 +32,11 @@ public final class SpineWhipNetwork {
         registrar.playToClient(
                 WhipShockwavePayload.TYPE,
                 WhipShockwavePayload.STREAM_CODEC,
-                SpineWhipClientNetwork::handleShockwave);
+                () -> SpineWhipClientNetwork::handleShockwave);
         registrar.playToClient(
                 AttackSpeedStacksPayload.TYPE,
                 AttackSpeedStacksPayload.STREAM_CODEC,
-                SpineWhipClientNetwork::handleAttackSpeedStacks);
+                () -> SpineWhipClientNetwork::handleAttackSpeedStacks);
     }
 
     public static void sendPrecisionAttack() {

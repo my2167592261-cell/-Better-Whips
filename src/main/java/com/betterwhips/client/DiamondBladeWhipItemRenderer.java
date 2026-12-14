@@ -5,7 +5,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.betterwhips.BetterWhipsMod;
 import net.minecraft.client.model.geom.EntityModelSet;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.ItemRenderer;
@@ -15,7 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
-public final class DiamondBladeWhipItemRenderer extends BlockEntityWithoutLevelRenderer {
+public final class DiamondBladeWhipItemRenderer extends WhipItemRendererBase {
     private static final RenderType MC_RENDER_TYPE = RenderType.entityCutout(WhipModelAppearance.mcTexture(WhipModelAppearance.Weapon.DIAMOND_BLADE));
 
     public DiamondBladeWhipItemRenderer(BlockEntityRenderDispatcher blockEntityRenderDispatcher,
@@ -24,7 +23,7 @@ public final class DiamondBladeWhipItemRenderer extends BlockEntityWithoutLevelR
     }
 
     @Override
-    public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack poseStack,
+    protected void renderWhip(ItemStack stack, ItemDisplayContext context, PoseStack poseStack,
                              MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         if (context == ItemDisplayContext.GUI) {
             WhipGuiFastRenderer.render(

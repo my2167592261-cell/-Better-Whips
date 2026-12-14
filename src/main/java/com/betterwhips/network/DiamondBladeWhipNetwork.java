@@ -33,15 +33,15 @@ public final class DiamondBladeWhipNetwork {
         registrar.playToClient(
                 WhipShockwavePayload.TYPE,
                 WhipShockwavePayload.STREAM_CODEC,
-                DiamondBladeWhipClientNetwork::handleShockwave);
+                () -> DiamondBladeWhipClientNetwork::handleShockwave);
         registrar.playToClient(
                 AttackSpeedStacksPayload.TYPE,
                 AttackSpeedStacksPayload.STREAM_CODEC,
-                DiamondBladeWhipClientNetwork::handleAttackSpeedStacks);
+                () -> DiamondBladeWhipClientNetwork::handleAttackSpeedStacks);
         registrar.playToClient(
                 HitGlowBurstPayload.TYPE,
                 HitGlowBurstPayload.STREAM_CODEC,
-                DiamondBladeWhipClientNetwork::handleHitGlowBurst);
+                () -> DiamondBladeWhipClientNetwork::handleHitGlowBurst);
     }
 
     public static void sendPrecisionAttack() {

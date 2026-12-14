@@ -32,15 +32,15 @@ public final class RoyalSlimeWhipNetwork {
         registrar.playToClient(
                 WhipShockwavePayload.TYPE,
                 WhipShockwavePayload.STREAM_CODEC,
-                RoyalSlimeWhipClientNetwork::handleShockwave);
+                () -> RoyalSlimeWhipClientNetwork::handleShockwave);
         registrar.playToClient(
                 AttackSpeedStacksPayload.TYPE,
                 AttackSpeedStacksPayload.STREAM_CODEC,
-                RoyalSlimeWhipClientNetwork::handleAttackSpeedStacks);
+                () -> RoyalSlimeWhipClientNetwork::handleAttackSpeedStacks);
         registrar.playToClient(
                 HitGlowBurstPayload.TYPE,
                 HitGlowBurstPayload.STREAM_CODEC,
-                RoyalSlimeWhipClientNetwork::handleHitGlowBurst);
+                () -> RoyalSlimeWhipClientNetwork::handleHitGlowBurst);
     }
 
     public static void sendPrecisionAttack() {

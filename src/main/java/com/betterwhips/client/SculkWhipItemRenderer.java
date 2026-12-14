@@ -5,7 +5,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.EntityModelSet;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.world.entity.player.Player;
@@ -15,9 +14,9 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-public final class SculkWhipItemRenderer extends BlockEntityWithoutLevelRenderer {
+public final class SculkWhipItemRenderer extends WhipItemRendererBase {
     public SculkWhipItemRenderer(BlockEntityRenderDispatcher dispatcher, EntityModelSet models){super(dispatcher,models);}
-    @Override public void renderByItem(ItemStack stack,ItemDisplayContext context,PoseStack pose,MultiBufferSource buffers,int light,int overlay){
+    @Override protected void renderWhip(ItemStack stack,ItemDisplayContext context,PoseStack pose,MultiBufferSource buffers,int light,int overlay){
         var mc=Minecraft.getInstance();boolean held=context.firstPerson()||context==ItemDisplayContext.THIRD_PERSON_LEFT_HAND||context==ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
         var ctx=SculkWhipClient.context();Player holder=held&&ctx!=null&&ctx.holder() instanceof Player p?p:null;
         boolean shadow=holder!=null&&WhipShadowPass.active(context,holder);
@@ -56,8 +55,7 @@ public final class SculkWhipItemRenderer extends BlockEntityWithoutLevelRenderer
                     Matrix4f inverse=hand.invert();
                     int first=Math.max(0,44-(int)Math.ceil(length/.25-1e-7));
                     Vec3[] local=new Vec3[world.length];
-                    // Like the mature renderers, translate the sampled curve to the exact socket.
-                    // No first-link rotation, neck re-solving, or distal re-parenting in render.
+
                     Vec3 offset=socket.subtract(world[first]);
                     for(int i=0;i<world.length;i++){
                         if(i<=first){local[i]=new Vec3(0,SculkWhipGeometry.SOCKET,0);continue;}

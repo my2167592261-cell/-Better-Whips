@@ -67,14 +67,11 @@ public final class TerrariaWhipClient {
     private static final Map<Visual,TipTrail> TIP_TRAILS=new HashMap<>();
     private static final Map<Visual,Long> POSSESSION_EMISSION_TICKS=new HashMap<>();
     private static final double DARK_SPARK_SPACING=0.72D;
-    // Suppress the loose, near-handle sparks at the opening and closing ends.
-    // The full motion and server hit sweep are deliberately unchanged.
-    // Keep trail particles outside the player's body (including its head/feet),
-    // not just outside the hand or the first whip segment.
+
     private static final double OWNER_PARTICLE_CLEARANCE_XZ=1.0D;
     private static final double OWNER_PARTICLE_CLEARANCE_Y=1.0D;
     private static final double PARTICLE_SAMPLE_STEP=0.16D;
-    private static final int MAX_TRAIL_PARTICLES_PER_VISUAL_TICK=240; // ordinary sparks; one extra glyph per five sparks
+    private static final int MAX_TRAIL_PARTICLES_PER_VISUAL_TICK=240;
 
     private TerrariaWhipClient(){}
 
@@ -92,8 +89,7 @@ public final class TerrariaWhipClient {
         if(!(holder instanceof Player player)||player.level()==null||ShaderCompat.isIrisShadowPass())return;
         InteractionHand hand=arm==player.getMainArm()?InteractionHand.MAIN_HAND:InteractionHand.OFF_HAND;
         if(!TerrariaWhipItem.usesMotion(player.getItemInHand(hand),TerrariaWhipMotion.Kind.DARK_HARVEST))return;
-        // ItemInHandLayer has just called translateToHand: the local origin is the shoulder
-        // pivot and +10 model pixels along the arm reaches its hand end.
+
         Vector3f local=new Vector3f(0.0F,10.0F/16.0F,0.0F);
         stack.last().pose().transformPosition(local);
         Camera camera=Minecraft.getInstance().gameRenderer.getMainCamera();
@@ -170,7 +166,7 @@ public final class TerrariaWhipClient {
             if(!active||kind==TerrariaWhipMotion.Kind.POSSESSION)geometry.renderBlockHand(kind,stack,buffers,light,overlay,!active,false);
             return true;
         }
-        return active; // leave the original idle icon fallback alone
+        return active;
     }
 
     public static boolean isHeldWhipAttacking(TerrariaWhipMotion.Kind kind){
@@ -260,14 +256,11 @@ public final class TerrariaWhipClient {
         stack.mulPose(Axis.YP.rotationDegrees(side*3.0F));
     }
 
-
     public static void accept(TerrariaWhipNetwork.AttackStarted packet){
         TerrariaWhipMotion.Kind kind=TerrariaWhipMotion.Kind.fromNetworkId(packet.kind());
         if(kind==null)return;
         InteractionHand hand=packet.offhand()?InteractionHand.OFF_HAND:InteractionHand.MAIN_HAND;
-        // A local swing begins on input instead of waiting for a server round trip.
-        // Merge the authoritative reply into that predicted swing, so it cannot
-        // restart the 27-frame track or create a duplicate whip.
+
         Visual predicted=null;
         for(Visual v:ACTIVE){
             if(v.entityId==packet.entityId()&&v.hand==hand&&v.motion.kind==kind
@@ -284,13 +277,12 @@ public final class TerrariaWhipClient {
         }
         int duration=Math.max(1,Math.min(100,packet.durationTicks()));
         if(predicted!=null){
-            // Keep already-rendered local time rather than jumping backwards on ACK.
+
             if(predicted.durationTicks==duration)return;
             ACTIVE.remove(predicted);
             Visual reconciled=new Visual(packet.entityId(),hand,predicted.motion,predicted.started,duration);
             ACTIVE.add(reconciled);
-            // An ACK must not zero the running particle cursor: preserving the
-            // distance already emitted is essential during uninterrupted fire.
+
             TipTrail cursor=TIP_TRAILS.remove(predicted);
             if(cursor!=null)TIP_TRAILS.put(reconciled,cursor);
             Long possessionTick=POSSESSION_EMISSION_TICKS.remove(predicted);
@@ -335,7 +327,7 @@ public final class TerrariaWhipClient {
         TerrariaWhipNetwork.request(hand,seed);
         TerrariaWhipMotion.Attack motion=TerrariaWhipMotion.begin(item.kind(),player.getLookAngle(),seed);
         if(item.kind()==TerrariaWhipMotion.Kind.DARK_HARVEST){
-            // Flush pending trail particles before replacing the active swing.
+
             if(player.level() instanceof ClientLevel clientLevel)
                 emitTipParticles(clientLevel,player.level().getGameTime());
             ACTIVE.removeIf(v->v.entityId==player.getId()&&v.hand==hand&&v.motion.kind==item.kind());
@@ -366,7 +358,7 @@ public final class TerrariaWhipClient {
         Player player=minecraft.player;
         long now=minecraft.level.getGameTime();
         RENDERED_PALMS.entrySet().removeIf(e->now-e.getValue().tick>3L);
-        // Emit the complete outgoing stroke before starting another attack.
+
         emitTipParticles(minecraft.level,now);
         ACTIVE.removeIf(a->a.started>now+3 || (now>=a.started && !activeAt(a,now-a.started)));
         TIP_TRAILS.keySet().retainAll(ACTIVE);
@@ -390,14 +382,11 @@ public final class TerrariaWhipClient {
             double step=motionFrame(visual,1.0D);
             double duration=TerrariaWhipTiming.totalFrames(kind);
             if(tick<0.0D)continue;
-            // Late network packets can arrive after the *whole* accelerated lash
-            // ended. Back-fill its traveled path once before retiring the visual.
-            // Do not apply this to Possession's deliberately overlapping lashes.
+
             if(kind==TerrariaWhipMotion.Kind.POSSESSION&&tick>duration)continue;
 
             if(kind==TerrariaWhipMotion.Kind.POSSESSION){
-                // Strictly time-based: exactly two glow emissions per active lash per
-                // game tick, independent of tip travel distance and FPS.
+
                 Long lastTick=POSSESSION_EMISSION_TICKS.get(visual);
                 if(lastTick!=null&&lastTick==now)continue;
                 POSSESSION_EMISSION_TICKS.put(visual,now);
@@ -405,8 +394,6 @@ public final class TerrariaWhipClient {
                 continue;
             }
 
-            // The whole 27-frame swing is replayed at density independent of
-            // attack speed or packet latency; this covers the lower/retraction arc.
             TipTrail trail=TIP_TRAILS.computeIfAbsent(visual,v->new TipTrail(v.motion.count()));
             int remaining=MAX_TRAIL_PARTICLES_PER_VISUAL_TICK / 2;
             for(int lash=0;lash<visual.motion.count();lash++){
@@ -422,7 +409,7 @@ public final class TerrariaWhipClient {
                 }
                 double from=trail.through[lash];
                 if(end<=from)continue;
-                // Sample the complete arc and distribute particles by spatial length.
+
                 int steps=Math.max(1,(int)Math.ceil((end-from)/PARTICLE_SAMPLE_STEP));
                 List<Vec3> samples=new ArrayList<>(steps+1);
                 samples.add(trail.last[lash]);
@@ -456,8 +443,7 @@ public final class TerrariaWhipClient {
                         remaining--;
                         distance+=spacing;
                     }
-                    // Keep leftover travel for the next segment/tick, even if
-                    // emission was capped. No unrendered part of the arc is skipped.
+
                     carried=(carried+length)%spacing;
                 }
                 trail.last[lash]=samples.get(samples.size()-1);
@@ -472,7 +458,7 @@ public final class TerrariaWhipClient {
         for(int lash=0;lash<visual.motion.count();lash++){
             double begin=TerrariaWhipMotion.POSSESSION_STARTS[lash];
             double last=begin+30.0D-0.001D;
-            // Sample twice within this tick while the lash is actually active.
+
             double from=Math.max(begin,tick-3.0D);
             double to=Math.min(last,tick);
             if(to<=from)continue;
@@ -499,20 +485,12 @@ public final class TerrariaWhipClient {
         return points[points.length-1];
     }
 
-    /** Excludes trail particles within the expanded owner collision box. */
     private static boolean safeParticlePoint(Vec3 point,LivingEntity owner){
         if(point==null||!Double.isFinite(point.x)||!Double.isFinite(point.y)||!Double.isFinite(point.z))return false;
         AABB body=owner.getBoundingBox().inflate(OWNER_PARTICLE_CLEARANCE_XZ,OWNER_PARTICLE_CLEARANCE_Y,OWNER_PARTICLE_CLEARANCE_XZ);
         return !body.contains(point);
     }
 
-    /**
-     * When the low part of a fast lash clips the terrain, the firework spark
-     * would be spawned inside an opaque collision shape and never be visible.
-     * For shallow ground intersections move it just above the local collision
-     * surface. Do not disable depth testing or expose particles through walls.
-     * Deep intersections are ignored rather than teleporting sparks to a roof.
-     */
     private static Vec3 visibleGroundPoint(Vec3 point,ClientLevel level){
         BlockPos pos=BlockPos.containing(point);
         VoxelShape shape=level.getBlockState(pos).getCollisionShape(level,pos);
@@ -545,8 +523,7 @@ public final class TerrariaWhipClient {
         for(int color=0;color<2;color++){
             Vec3 position=visibleGroundPoint(tip.add(DarkHarvestParticles.randomOffset(level.random,spacing)),level);
             if(!safeParticlePoint(position,owner)||!DarkHarvestParticles.spark(position,color==1))continue;
-            // Count actual spark particles, not pairs or ticks. Keep the cursor
-            // across the whole swing so low emission rates still get a glyph.
+
             if(++trail.emitted[lash]%5==0){
                 Vec3 extra=visibleGroundPoint(tip.add(DarkHarvestParticles.randomOffset(level.random,spacing)),level);
                 if(safeParticlePoint(extra,owner))DarkHarvestParticles.reaping(extra);
@@ -554,7 +531,6 @@ public final class TerrariaWhipClient {
         }
     }
 
-    /** Two colored layers; exactly two scheduled emission attempts per active lash and tick. */
     private static void emitPossessionGlow(Vec3 tip,Vec3 direction,ClientLevel level,LivingEntity owner){
         if(!safeParticlePoint(tip,owner))return;
         fireworkSpark(tip,direction,0.02F,1.00F,0.58F,7,level);

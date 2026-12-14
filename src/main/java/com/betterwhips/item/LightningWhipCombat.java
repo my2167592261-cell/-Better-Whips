@@ -143,8 +143,6 @@ public final class LightningWhipCombat {
     private LightningWhipCombat() {
     }
 
-
-
     public static void begin(ServerLevel level, Player player, InteractionHand hand) {
         LightningWhipCombat.beginChargedSlam(level, player, hand);
     }
@@ -710,7 +708,7 @@ public final class LightningWhipCombat {
             }
             double currentOuter = Math.min(80.0, Math.max(0.0, age / 0.3 + 0.5));
             AABB area = new AABB(pulse.impact.x - currentOuter - 2.0, level.getMinBuildHeight(), pulse.impact.z - currentOuter - 2.0, pulse.impact.x + currentOuter + 2.0, level.getMaxBuildHeight(), pulse.impact.z + currentOuter + 2.0);
-            for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, area, living -> living.isAlive() && !LightningWhipCombat.isOwnerFriendly(owner, living))) {
+            for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, area, living -> living.isAlive() && !WhipEntityTargeting.fixture(living) && !LightningWhipCombat.isOwnerFriendly(owner, living))) {
                 double feetAboveSurface;
                 double surfaceY;
                 double dz;
@@ -954,7 +952,6 @@ public final class LightningWhipCombat {
         boolean matches(ServerLevel level, InteractionHand hand, HumanoidArm arm) {
             return this.originalLevel == level && this.hand == hand && this.arm == arm;
         }
-
 
         void clearSyncedPrecisionPose() {
             this.syncedHandleAxis = Vec3.ZERO;

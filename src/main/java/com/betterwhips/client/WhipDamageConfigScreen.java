@@ -15,7 +15,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Responsive, weapon-first editor. The existing TOML keys remain unchanged. */
 public final class WhipDamageConfigScreen extends Screen {
     private static final int PANEL_WIDTH = 660;
     private static final int PANEL_HEIGHT = 368;
@@ -43,6 +42,7 @@ public final class WhipDamageConfigScreen extends Screen {
     private final List<Weapon> crossover = new ArrayList<>();
     private final List<Field> fields = new ArrayList<>();
     private Section section = Section.WHIPS;
+    private int relayPage;
     private int normalSelection;
     private int crossoverSelection;
     private int normalScroll;
@@ -51,6 +51,7 @@ public final class WhipDamageConfigScreen extends Screen {
     private boolean offhandDraft;
     private boolean mixedUseDraft;
     private boolean slowWhileUsingDraft;
+    private boolean witherBreakBlocksDraft;
     private float uiScale = 1.0F;
     private int virtualWidth;
     private int virtualHeight;
@@ -82,8 +83,7 @@ public final class WhipDamageConfigScreen extends Screen {
     protected void init() {
         fields.clear();
         if(!initialQuery && minecraft.getConnection()!=null){initialQuery=true;WhipConfigNetwork.query();}
-        // Vanilla GUI scale may be set very small. Scale the entire panel AND its
-        // hit-testing up to use the available space, without changing global UI scale.
+
         uiScale = Math.min(2.5F, Math.min((width - 18.0F) / PANEL_WIDTH,
                 (height - 18.0F) / PANEL_HEIGHT));
         uiScale = Math.max(0.30F, uiScale);
@@ -111,6 +111,7 @@ public final class WhipDamageConfigScreen extends Screen {
             addToggle("config.better_whips.screen.offhand", 1, right + 20, py + 155, 390, editable);
             addToggle("config.better_whips.screen.mixed_use", 2, right + 20, py + 188, 390, editable);
             addToggle("config.better_whips.screen.slow_while_using", 3, right + 20, py + 221, 390, editable);
+            addToggle("config.better_whips.screen.wither_break_blocks", 4, right + 20, py + 254, 390, editable);
             if(!globalScope && minecraft.hasSingleplayerServer())
                 addButton("config.better_whips.screen.inherit_global",px+17,py+122,176,25,b -> {loadDraft(WhipDamageConfig.globalSnapshot()); status=Component.translatable("config.better_whips.screen.inherit_draft");rebuildWidgets();}).active=editable;
         } else {
@@ -135,9 +136,27 @@ public final class WhipDamageConfigScreen extends Screen {
             }
             if (!list.isEmpty()) {
                 Weapon selectedWeapon = list.get(Math.min(selected, list.size() - 1));
-                int y = py + 131;
+                boolean relay=selectedWeapon.id().equals("crimson_relay");
+                if(relay){
+                    for(int i=0;i<5;i++){
+                        final int tab=i;
+                        addButton("config.better_whips.relay.tab"+i,px+228+i*83,py+98,80,20,b->{
+                            collectFields();relayPage=tab;status=Component.empty();rebuildWidgets();
+                        }).active=tab!=relayPage;
+                    }
+                    for(int i=0;i<3;i++){
+                        final int index=i;
+                        var btn=addButton(localKey(index),px+363+i*94,py+71,92,20,b->{
+                            com.betterwhips.config.WhipShadowConfig.toggle(index);
+                            b.setMessage(Component.translatable(localKey(index)));
+                        });
+                        btn.active=com.betterwhips.config.WhipShadowConfig.SPEC.isLoaded();
+                    }
+                }
+                int y = py + (relay?126:131);
                 int step = selectedWeapon.entries().size() > 4 ? 23 : 41;
                 for (WhipDamageConfig.NumericEntry entry : selectedWeapon.entries()) {
+                    if(relay&&com.betterwhips.config.RelayOption.page(entry.translationKey())!=relayPage)continue;
                     String key = fieldLabel(entry);
                     EditBox input = new EditBox(font, right + 304, y - 5, 100, step == 23 ? 20 : 22,
                             Component.translatable(key));
@@ -146,6 +165,8 @@ public final class WhipDamageConfigScreen extends Screen {
                     input.setFilter(text -> text.isEmpty() || text.matches("\\d*(\\.\\d*)?([eE][+-]?\\d*)?"));
                     input.setEditable(editable);
                     addRenderableWidget(input);
+                    if(relay)input.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(
+                        "config.better_whips.relay.range_hint",display(entry.min()),display(entry.max()),display(entry.defaultValue()))));
                     fields.add(new Field(entry, input, y + 1, key));
                     y += step;
                 }
@@ -174,6 +195,7 @@ public final class WhipDamageConfigScreen extends Screen {
                 case 1 -> offhandDraft = !offhandDraft;
                 case 2 -> mixedUseDraft = !mixedUseDraft;
                 case 3 -> slowWhileUsingDraft = !slowWhileUsingDraft;
+                case 4 -> witherBreakBlocksDraft = !witherBreakBlocksDraft;
                 default -> { return; }
             }
             clicked.setMessage(toggleLabel(key, index));
@@ -188,13 +210,19 @@ public final class WhipDamageConfigScreen extends Screen {
             case 0 -> enchantableDraft;
             case 1 -> offhandDraft;
             case 2 -> mixedUseDraft;
-            default -> slowWhileUsingDraft;
+            case 3 -> slowWhileUsingDraft;
+            case 4 -> witherBreakBlocksDraft;
+            default -> false;
         };
         return Component.translatable(key, Component.translatable(selected
                 ? "config.better_whips.screen.enabled" : "config.better_whips.screen.disabled_value"));
     }
 
+    private String localKey(int i){
+        return "config.better_whips.relay.local"+i+(com.betterwhips.config.WhipShadowConfig.local(i)?".on":".off");
+    }
     private String fieldLabel(WhipDamageConfig.NumericEntry entry) {
+        if(entry.translationKey().startsWith("config.better_whips.relay."))return entry.translationKey();
         if (entry.translationKey().contains(".sculk_melee.") || entry.translationKey().contains(".sculk_sonic.")
                 || entry.translationKey().contains(".undead_multiplier.")) return entry.translationKey();
         if (entry.translationKey().contains(".special_effect_damage."))
@@ -248,6 +276,7 @@ public final class WhipDamageConfigScreen extends Screen {
             offhandDraft = true;
             mixedUseDraft = true;
             slowWhileUsingDraft = true;
+            witherBreakBlocksDraft = true;
             rebuildWidgets();
         } else {
             for (Field field : fields) {
@@ -262,7 +291,7 @@ public final class WhipDamageConfigScreen extends Screen {
 
     private static String display(double v) {
         String text=WhipDamageConfig.formatInput(v);
-        // Round long recurring decimals for display only, never round a nonzero value to zero.
+
         if(text.length()>12 && v>=0.001D) return WhipDamageConfig.format(v);
         if(text.length()>30) return Double.toString(v);
         return text;
@@ -276,7 +305,7 @@ public final class WhipDamageConfigScreen extends Screen {
             exact.put(key,v); drafts.put(key,display(v));
         }
         enchantableDraft=snapshot.enchantable; offhandDraft=snapshot.offhand;
-        mixedUseDraft=snapshot.mixedUse; slowWhileUsingDraft=snapshot.slow;
+        mixedUseDraft=snapshot.mixedUse; slowWhileUsingDraft=snapshot.slow; witherBreakBlocksDraft=snapshot.witherBreakBlocks;
     }
 
     private WhipConfigSnapshot parseDraft() {
@@ -294,7 +323,7 @@ public final class WhipDamageConfigScreen extends Screen {
                 return null;
             }
         }
-        return new WhipConfigSnapshot(baseline.allowEditing,enchantableDraft,offhandDraft,mixedUseDraft,slowWhileUsingDraft,parsed);
+        return new WhipConfigSnapshot(baseline.allowEditing,enchantableDraft,offhandDraft,mixedUseDraft,slowWhileUsingDraft,witherBreakBlocksDraft,parsed);
     }
     private void saveAll() {
         if(!canEdit())return;
@@ -310,7 +339,7 @@ public final class WhipDamageConfigScreen extends Screen {
     }
     private void switchScope() {
         if(!minecraft.hasSingleplayerServer()||pending)return;
-        // Scope switch intentionally discards unsaved drafts; tell the user.
+
         globalScope=!globalScope;
         if(globalScope)loadDraft(WhipDamageConfig.globalSnapshot());
         else {
@@ -325,7 +354,7 @@ public final class WhipDamageConfigScreen extends Screen {
         if(!canEdit())return;
         try {
             WhipConfigSnapshot imported=WhipConfigSnapshot.decode(minecraft.keyboardHandler.getClipboard(),baseline,true);
-            loadDraft(new WhipConfigSnapshot(baseline.allowEditing,imported.enchantable,imported.offhand,imported.mixedUse,imported.slow,imported.values()));
+            loadDraft(new WhipConfigSnapshot(baseline.allowEditing,imported.enchantable,imported.offhand,imported.mixedUse,imported.slow,imported.witherBreakBlocks,imported.values()));
             status=Component.translatable("config.better_whips.screen.imported"); rebuildWidgets();
         } catch(Exception ex){status=Component.translatable("config.better_whips.screen.import_failed");}
     }
@@ -409,10 +438,10 @@ public final class WhipDamageConfigScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        // In the title screen there is no world behind this screen.
+
         if (minecraft.level == null) renderBackground(graphics);
         backgroundBlur.render(minecraft, graphics, partialTick);
-        // Slight dimming protects text contrast without reinstating an opaque panel.
+
         graphics.fill(0, 0, width, height, 0x66000000);
         graphics.pose().pushPose();
         graphics.pose().scale(uiScale, uiScale, 1.0F);
@@ -427,8 +456,8 @@ public final class WhipDamageConfigScreen extends Screen {
             if (!weapons.isEmpty()) {
                 Weapon weapon = weapons.get(Math.min(selectionIndex(), weapons.size() - 1));
                 graphics.drawString(font, Component.translatable(weapon.nameKey()),
-                        px + 232, py + 91, ACCENT, false);
-                graphics.drawString(font, Component.translatable("config.better_whips.screen.weapon_hint"),
+                        px + 232, py + (weapon.id().equals("crimson_relay")?77:91), ACCENT, false);
+                if(!weapon.id().equals("crimson_relay"))graphics.drawString(font, Component.translatable("config.better_whips.screen.weapon_hint"),
                         px + 232, py + 109, MUTED, false);
                 for (Field field : fields) {
                     graphics.drawString(font, Component.translatable(field.labelKey()),

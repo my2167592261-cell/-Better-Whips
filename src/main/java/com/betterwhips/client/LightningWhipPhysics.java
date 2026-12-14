@@ -321,14 +321,14 @@ public final class LightningWhipPhysics {
 
         }
         buffers.endBatch(renderType);
-        VertexConsumer pixelTrail=WorldEffectPixels.world(buffers.getBuffer(LightningWhipVfx.PIXEL_EFFECTS),camera,false);
+        VertexConsumer tipTrail= buffers.getBuffer(LightningWhipVfx.TIP_TRAIL);
         for (WhipState state : STATES.values()) {
             if (!state.initialized || state.holder == null || !state.holder.isAlive()
                     || gameTime-state.lastSeenGameTime>2L || !WhipPerformanceTuning.shouldRenderMain(state.holder,camera)
                     || isAttachedLocalFirstPerson(minecraft,state.holder,event.getCamera())) continue;
-            state.renderElectricTipTrail(worldPose,pixelTrail,camera,partialTick,gameTime);
+            state.renderElectricTipTrail(worldPose,tipTrail,camera,partialTick,gameTime);
         }
-        buffers.endBatch(LightningWhipVfx.PIXEL_EFFECTS);
+        buffers.endBatch(LightningWhipVfx.TIP_TRAIL);
 }
 
     public static void onRenderArm(RenderArmEvent event) {
@@ -443,9 +443,11 @@ public final class LightningWhipPhysics {
         if (crosshairDirection.lengthSqr() > 1.0E-10) {
             crosshairDirection = crosshairDirection.normalize();
         }
+        WhipWorldRenderSpace.Capture view=WhipWorldRenderSpace.capture(player,camera,true);
+        Vector3f localScratch=new Vector3f();
         for (int i = 0; i < local.length; i++) {
             Vec3 p = worldDisplay[i];
-            local[i] = firstPersonWorldPointToLocal(p, camera, inverse);
+            local[i] = firstPersonWorldPointToLocal(p, view, inverse, localScratch);
             visibility[i] = firstPersonLightningVisibility(p, camera, crosshairDirection);
             if (!WhipShaderpackOcclusion.visible(player.level(), camera.getPosition(),
                     worldDisplay[Math.max(0, i - 1)],
@@ -456,15 +458,14 @@ public final class LightningWhipPhysics {
         local[0] = new Vec3(0.0, LightningWhipGeometry.CHAIN_PIVOT_Y, 0.0);
         LightningWhipVfx.renderFirstPerson(poseStack, buffers.getBuffer(LightningWhipVfx.renderType()), local,
                 player.getId() * 31 + context.arm.ordinal(), visibility);
-        VertexConsumer pixelTrail=WorldEffectPixels.hand(buffers.getBuffer(LightningWhipVfx.PIXEL_EFFECTS),camera.getPosition(),WhipWorldRenderSpace.capture(player,camera,true));
-        state.renderFirstPersonElectricTipTrail(poseStack, pixelTrail, camera, inverse, partialTick,
+        VertexConsumer tipTrail=buffers.getBuffer(LightningWhipVfx.TIP_TRAIL);
+        state.renderFirstPersonElectricTipTrail(poseStack, tipTrail, camera, view, inverse, partialTick,
                 player.level().getGameTime());
 }
 
-    private static Vec3 firstPersonWorldPointToLocal(Vec3 worldPoint, Camera camera, Matrix4f inverseHand) {
-        Vec3 cameraRelative = worldPoint.subtract(camera.getPosition());
-        Vec3 compensated = WhipFirstPersonFov.firstPersonRenderVector(cameraRelative, camera);
-        Vector3f local = compensated.toVector3f();
+    private static Vec3 firstPersonWorldPointToLocal(Vec3 worldPoint, WhipWorldRenderSpace.Capture view,
+                                                         Matrix4f inverseHand, Vector3f local) {
+        view.toVertex(worldPoint.x,worldPoint.y,worldPoint.z,local);
         inverseHand.transformPosition(local);
         return new Vec3(local.x, local.y, local.z);
     }
@@ -1985,13 +1986,13 @@ public final class LightningWhipPhysics {
                 cameraRelative[i] = trail.points()[i].subtract(camera);
             }
 
-            LightningWhipVfx.renderPixelArc(stack, consumer, cameraRelative,
+            LightningWhipVfx.renderTipArc(stack, consumer, cameraRelative,
                     this.holder.getId() * 131 + this.arm.ordinal() * 17 + 7,
                     0.92f, 0.494f, LightningWhipVfx.Style.LINK, trail.visibility());
         }
 
         void renderFirstPersonElectricTipTrail(PoseStack stack, VertexConsumer consumer, Camera camera,
-                                               Matrix4f inverseHand, float partialTick, long gameTime) {
+                                               WhipWorldRenderSpace.Capture view, Matrix4f inverseHand, float partialTick, long gameTime) {
             TrailRenderData trail = this.buildElectricTipTrail(partialTick, gameTime);
             if (trail == null || trail.points().length < 2) return;
             Vec3[] local = new Vec3[trail.points().length];
@@ -2001,12 +2002,13 @@ public final class LightningWhipPhysics {
             if (crosshairDirection.lengthSqr() > 1.0E-10) {
                 crosshairDirection = crosshairDirection.normalize();
             }
+            Vector3f localScratch=new Vector3f();
             for (int i = 0; i < local.length; ++i) {
                 Vec3 world = trail.points()[i];
-                local[i] = firstPersonWorldPointToLocal(world, camera, inverseHand);
+                local[i] = firstPersonWorldPointToLocal(world, view, inverseHand, localScratch);
                 visibility[i] *= firstPersonLightningVisibility(world, camera, crosshairDirection);
             }
-            LightningWhipVfx.renderPixelArc(stack, consumer, local,
+            LightningWhipVfx.renderTipArc(stack, consumer, local,
                     this.holder.getId() * 131 + this.arm.ordinal() * 17 + 7,
                     0.92f, 0.494f, LightningWhipVfx.Style.LINK, visibility);
         }

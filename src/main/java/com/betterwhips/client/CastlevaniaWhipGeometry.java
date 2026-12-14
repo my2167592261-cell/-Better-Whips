@@ -105,10 +105,8 @@ final class CastlevaniaWhipGeometry {
         }else seams=null;
     }
 
-    // The flame animation uses a curved shell.
-    // Load only effect geometry; no handle, texture, or obsolete render model is retained.
     private void loadFlameShells() throws java.io.IOException {
-        try(var in=CastlevaniaWhipGeometry.class.getResourceAsStream("/assets/better_whips/models/effects/castlevania_flame_shells.json")) {
+        try(var in=CastlevaniaWhipGeometry.class.getResourceAsStream("/assets/better_whips/geometry/effects/castlevania_flame_shells.json")) {
             if(in==null)throw new IllegalStateException("Missing flame shell geometry");
             for(JsonElement raw:JsonParser.parseReader(new InputStreamReader(in,StandardCharsets.UTF_8)).getAsJsonArray()) {
                 JsonObject shell=raw.getAsJsonObject(), e=shell.getAsJsonObject("element");
@@ -237,7 +235,12 @@ final class CastlevaniaWhipGeometry {
         if(kind!=CastlevaniaWhipKind.FLAME)return;
         var frame=new CastlevaniaFlameMesh.Frame(motion,owner,camera,partial,bx,by,bz,firstPerson);
         if(frame.detail==0)return;
-        renderLash(points,right,stack,buffers.getBuffer(frame.type()),firstPerson?Vec3.ZERO:camera,0,0,owner.level(),world,firstPerson?owner:null,firstPerson?camera:null,frame);
+        VertexConsumer out=buffers.getBuffer(frame.type());
+        try(frame){
+            frame.begin(out);
+            renderLash(points,right,stack,out,firstPerson?Vec3.ZERO:camera,0,0,owner.level(),world,firstPerson?owner:null,firstPerson?camera:null,frame);
+            frame.finish();
+        }
     }
     private static Quaternionf oriented(float x,float y,float z,Vec3 axis,Vec3 right){
         Quaternionf q=new Quaternionf().rotationTo(x,y,z,(float)axis.x,(float)axis.y,(float)axis.z);

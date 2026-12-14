@@ -7,8 +7,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import java.util.Arrays;
 
-/** Material coordinates are indexed from the fixed tip; feed material through the portal.
- * The actual deployed length advances exactly one block per game tick. */
 public final class SculkWhipSolver {
     public static final int SEGMENTS=44, POINTS=SEGMENTS+1, SUBSTEPS=8;
     public static final double LENGTH=11, STEP=LENGTH/SEGMENTS, DT=1.0/20/SUBSTEPS;
@@ -22,7 +20,7 @@ public final class SculkWhipSolver {
     public double length;
     public SculkWhipSolver(Vec3 root){Arrays.fill(radii,.14);reset(root);}
     public void reset(Vec3 root){Arrays.fill(points,root);Arrays.fill(previous,root);length=0;muscle.reset();}
-    public void beginAttack(){muscle.reset(); /* Never clear the existing velocity field. */ }
+    public void beginAttack(){muscle.reset();   }
     public void translate(Vec3 delta){
         for(int i=0;i<POINTS;i++){points[i]=points[i].add(delta);previous[i]=previous[i].add(delta);}
     }
@@ -43,7 +41,7 @@ public final class SculkWhipSolver {
             }
         }
         if(length>oldLength){
-            // The next material link inherits the velocity of the existing proximal link.
+
             Vec3 inherited=oldFirst<SEGMENTS?points[oldFirst+1].subtract(previous[oldFirst+1]):axis.scale(20*DT);
             for(int i=first+1;i<=oldFirst;i++){
                 double d=Math.max(.005,(i-first-1)*STEP+rest(first));
@@ -55,8 +53,7 @@ public final class SculkWhipSolver {
         Vec3[] before=points.clone();
         if(driving){
             Vec3[] candidate=muscle.pose(points,first,length,root,axis,player.getEyePosition(),aim,age,windup,sign,seed);
-            // Limit whole-pose progress, not individual point displacement: preserve material
-            // length and prevent an IK branch change or a blocked pose from teleporting links.
+
             double maxMove=0;
             Vec3 rootShift=root.subtract(before[first]);
             for(int i=first+1;i<POINTS;i++)maxMove=Math.max(maxMove,candidate[i].distanceTo(before[i].add(rootShift)));
@@ -81,8 +78,7 @@ public final class SculkWhipSolver {
                 for(int i=0;i<POINTS;i++){previous[i]=before[i];points[i]=candidate[i];}
                 return;
             }
-            // A wall overrides the authored attack. Use the collision-constrained passive solver
-            // for this substep; never force the authored chain through a solid block.
+
         }
         for(int i=first+1;i<POINTS;i++){
             Vec3 p=points[i],v=p.subtract(previous[i]).scale(RETENTION);
@@ -90,7 +86,7 @@ public final class SculkWhipSolver {
             previous[i]=p;
             double dist=Math.max(0,length-(SEGMENTS-i)*STEP);
             double sway=(driving?1:3)*Math.sin(time*.48-dist*2.1)+1*Math.sin(time*.19+dist*3);
-            // Sculk is weightless: no world-down acceleration in any phase.
+
             Vec3 acc=right.scale(sway);
             if(length>oldLength&&!driving)acc=acc.add(axis.scale(14));
             points[i]=p.add(v).add(acc.scale(DT*DT));
@@ -98,21 +94,20 @@ public final class SculkWhipSolver {
         for(int i=0;i<=first;i++)points[i]=root;
         pinRoot(first,root,axis);
         var env=WhipBlockCollision.buildBroadphase(level,before,points,radii,1,cache);
-        // Same compliant distance/anti-fold solver as the golden heavy whip. Only the active
-        // material participates. Do not reconstruct the entire chain after each substep.
+
         Arrays.fill(lengthLambda,0);Arrays.fill(bendLambda,0);
         boolean contacted=false;
         for(int pass=0;pass<ITERATIONS;pass++){
             pinRoot(first,root,axis);
             for(int i=first+1;i<SEGMENTS;i++)solveDistance(i,i+1,rest(i),LENGTH_COMPLIANCE,lengthLambda,i,false,first);
             for(int i=SEGMENTS-1;i>first;i--)solveDistance(i,i+1,rest(i),LENGTH_COMPLIANCE,lengthLambda,i,false,first);
-            // Golden anti-fold minimum span: keep a smooth proximal bend, taper toward the tip.
+
             for(int i=first+1;i<SEGMENTS;i++){
                 double u=(i-first-1)/(double)Math.max(1,SEGMENTS-first-2);
                 double ratio=.38+.54*Math.pow(1-u,1.55);
                 solveDistance(i-1,i+1,(rest(i-1)+rest(i))*ratio,BEND_COMPLIANCE,bendLambda,i-1,true,first);
             }
-            // Correct the socket neck direction in physics, not in the renderer.
+
             enforceNeck(first,axis);
             if(pass==1||pass==4||pass==ITERATIONS-1)for(int i=first;i<SEGMENTS;i++){
                 var hit=WhipBlockCollision.findContact(env[i],before[i],before[i+1],points[i],points[i+1],radii[i],.88);
@@ -125,9 +120,7 @@ public final class SculkWhipSolver {
             }
         }
         pinRoot(first,root,axis);
-        // Keep the authored material length in free space. Translate the Verlet history by
-        // the same correction, so normalization does not delete or inject velocity.
-        // Never project a collision-constrained curve through a wall.
+
         if(!contacted){
             Vec3 tangent=axis;
             for(int i=first+1;i<SEGMENTS;i++){
@@ -141,10 +134,7 @@ public final class SculkWhipSolver {
         pinRoot(first,root,axis);
         for(int i=0;i<first;i++)points[i]=root;
     }
-    /** Cold draw follows the destruction whip's curved precision path, parameterized by
-     * deployed arc length rather than its usual attack duration. No extra forward impulse.
-     * The tip and existing material advance 0.125 blocks per substep (20 blocks/s).
-     * Return false when solid collision prevents further deployment. */
+
     public boolean thrustStep(Level level,Player player,Vec3 root,Vec3 axis,Vec3 aim,long seed,WhipBlockCollision.TickCache cache){
         double next=Math.min(LENGTH,length+1.0/SUBSTEPS);
         int first=Math.max(0,SEGMENTS-(int)Math.ceil(next/STEP-1e-7));
@@ -170,14 +160,14 @@ public final class SculkWhipSolver {
             if(WhipBlockCollision.findContact(env[i],points[i],points[i+1],candidate[i],candidate[i+1],radii[i],.88)!=null)return false;
         }
         for(int i=0;i<POINTS;i++){
-            // Preserve the last actual material position for a natural transition into free motion.
+
             previous[i]=points[i];points[i]=candidate[i];
         }
         length=next;return true;
     }
     private void pinRoot(int first,Vec3 root,Vec3 axis){points[first]=root;points[first+1]=root.add(axis.scale(rest(first)));}
     private void enforceNeck(int first,Vec3 axis){
-        // Angular continuity, not six rigid links: the permitted bend grows with distance.
+
         Vec3 tangent=axis;
         for(int i=first+1;i<Math.min(SEGMENTS,first+4);i++){
             Vec3 delta=points[i+1].subtract(points[i]);double len=delta.length();if(len<1e-8)continue;

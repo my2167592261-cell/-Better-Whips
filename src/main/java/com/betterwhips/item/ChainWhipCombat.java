@@ -130,12 +130,9 @@ public final class ChainWhipCombat {
     private static final Map<UUID, Long> NEXT_PRECISION_TICK = new HashMap<>();
     private static final List<WhipShockwavePulse> ACTIVE_SHOCKWAVES = new ArrayList<>();
 
-
     private static final Map<UUID, AttackSpeedStackState> ATTACK_SPEED_STACKS = new HashMap<>();
 
     private ChainWhipCombat() {}
-
-
 
     public static void begin(ServerLevel level, Player player, InteractionHand hand) {
         beginChargedSlam(level, player, hand);
@@ -613,7 +610,6 @@ public final class ChainWhipCombat {
         boolean matches(ServerLevel level, InteractionHand hand, HumanoidArm arm) {
             return originalLevel == level && this.hand == hand && this.arm == arm;
         }
-
 
         void clearSyncedPrecisionPose() {
             syncedHandleAxis = Vec3.ZERO;
@@ -1856,7 +1852,7 @@ public final class ChainWhipCombat {
                     pulse.impact.x + currentOuter + 2.0D, level.getMaxBuildHeight(),
                     pulse.impact.z + currentOuter + 2.0D);
             for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, area,
-                    living -> living.isAlive() && !isOwnerFriendly(owner, living))) {
+                    living -> living.isAlive() && !WhipEntityTargeting.fixture(living) && !isOwnerFriendly(owner, living))) {
                 if (pulse.hitEntityIds.contains(victim.getId())) {
                     continue;
                 }
@@ -1953,7 +1949,7 @@ public final class ChainWhipCombat {
         state.stacks = Math.min(ATTACK_SPEED_MAX_STACKS, state.stacks + 1);
         state.ticksRemaining = ATTACK_SPEED_STACK_DURATION_TICKS * state.stacks;
         attackSpeed.removeModifier(WHIP_ATTACK_SPEED_STACK_ID);
-        attackSpeed.addTransientModifier(new AttributeModifier(WHIP_ATTACK_SPEED_STACK_ID, "better_whips.whip_attack_speed_stack_id", 
+        attackSpeed.addTransientModifier(new AttributeModifier(WHIP_ATTACK_SPEED_STACK_ID, "better_whips.whip_attack_speed_stack_id",
                 ATTACK_SPEED_PER_STACK * state.stacks,
                 AttributeModifier.Operation.MULTIPLY_TOTAL));
         com.betterwhips.network.ChainWhipNetwork.sendAttackSpeedStacks(player, state.stacks);
@@ -2038,7 +2034,6 @@ public final class ChainWhipCombat {
         if (!damaged) {
             return false;
         }
-
 
         WhipEnchantmentCompat.doPostAttackEffectsWithItemSource(level, target, source, weapon);
         target.setDeltaMovement(motionBefore);

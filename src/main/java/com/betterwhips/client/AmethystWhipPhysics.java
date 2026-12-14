@@ -67,7 +67,6 @@ public final class AmethystWhipPhysics {
     private static final RenderType MC_SPECTRAL_RENDER_TYPE = ForgeRenderTypes.getUnlitTranslucent(MC_TEXTURE);
     private static final RenderType MC_IRIS_SPECTRAL_RENDER_TYPE = CrystalSpectralRenderType.createShell("better_whips_amethyst_mc_spectral_shell", MC_TEXTURE);
 
-
     private static final RenderType TIP_TRAIL_RENDER_TYPE = WhipTrailRenderType.createTrail("better_whips_amethyst_whip_tip_trail");
 
     private static final int SEGMENTS = AmethystWhipGeometry.SEGMENT_COUNT;
@@ -495,7 +494,6 @@ public final class AmethystWhipPhysics {
         return state == null || !state.initialized || state.coilProgress >= 0.999F;
     }
 
-    // Only called inside the shadow dispatcher scope. Do not initialize or mutate STATES.
     static void renderShadow(PoseStack stack, RenderContext context, MultiBufferSource buffers) {
         if (!(context.holder instanceof Player player)||!holdsWhip(player,context.arm))return;
         HumanoidArm arm=context.arm;
@@ -596,7 +594,6 @@ public final class AmethystWhipPhysics {
             return;
         }
         float partialTick = minecraft.getFrameTime();
-
 
         if (state.coilProgress >= 0.999F) {
             if (spectral) {

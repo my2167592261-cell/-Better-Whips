@@ -6,7 +6,6 @@ import net.minecraft.world.entity.LivingEntity;
 import java.lang.reflect.Method;
 import java.util.UUID;
 
-/** Optional bridge for Confluence's virtual (non-Minecraft-Entity) minions. */
 public final class ConfluenceSummonAdapter implements SummonAdapter {
     private static final String ROOT = "org.confluence.mod.common.summoner.";
     private static final ClassValue<Access> ACCESS = new ClassValue<>() {
@@ -32,7 +31,7 @@ public final class ConfluenceSummonAdapter implements SummonAdapter {
             if (inherited != null && owner.getUUID().equals(inherited.owner())) return inherited;
         }
         Access access = ACCESS.get(attachment.getClass());
-        if (!access.minion()) return null; // Excludes player weapons such as virtual Zenith.
+        if (!access.minion()) return null;
         Object uuid = invoke(access.uuid(), attachment);
         return uuid instanceof UUID id ? new SummonIdentity(owner.getUUID(), id) : null;
     }
@@ -43,9 +42,8 @@ public final class ConfluenceSummonAdapter implements SummonAdapter {
         return owner instanceof Player player ? player : null;
     }
 
-    /** Some minions retain an existing target before consulting TargetCache. */
     public static LivingEntity preferMinionTarget(Object minion, LivingEntity current) {
-        if (current == null) return null; // Preserve preparation / inactive phases.
+        if (current == null) return null;
         Player owner = owner(minion);
         LivingEntity preferred = owner == null ? null : SummonFramework.preferredTarget(owner);
         if (preferred == null || preferred == current) return current;

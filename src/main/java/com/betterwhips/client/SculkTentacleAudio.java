@@ -13,7 +13,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import java.util.*;
 
-/** Client-only audio, driven by material motion, never by attack or rendering. */
 final class SculkTentacleAudio {
     private static final Map<Integer, Movement> ACTIVE=new HashMap<>();
     private static final double EPS=1e-6;

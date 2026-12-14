@@ -16,19 +16,58 @@ final class CastlevaniaFlameMesh {
     static final RenderType FALLBACK=WhipTrailRenderType.createSoftTrail("castlevania_attached_flame");
     private static final Vec3 UP=new Vec3(0,1,0);
     private CastlevaniaFlameMesh(){}
+    private static final int SAMPLE_BATCH=32;
+    private static final class SampleBatch {
+        final float[][] samples=new float[SAMPLE_BATCH][WorldFlamePixels.MAX_SAMPLES*6];
+        final int[] axes=new int[SAMPLE_BATCH],counts=new int[SAMPLE_BATCH];
+        boolean busy;
+    }
+    private static final ThreadLocal<SampleBatch> SAMPLE_SCRATCH=ThreadLocal.withInitial(SampleBatch::new);
 
     private record Key(int x,int y,int z){
         Key(Vector3f p){this(Math.round(p.x*1000000),Math.round(p.y*1000000),Math.round(p.z*1000000));}
     }
     static final class Shell {
         private final Vector3f[] points,normals;
-        private final int[] faces;
+        private final int[] faces,triangles;
         private final double[] phases;
         private final float[] xyz;
         private final int[] opacity;
         final boolean primary;
-        private final float[] samples=new float[WorldFlamePixels.MAX_SAMPLES*6];
         private final Vector3f scratch=new Vector3f();
+        private static final int CACHE_LIMIT=4096;
+        private static final class DrawKey {
+            final Vector3f up=new Vector3f(),wind=new Vector3f(),view=new Vector3f();
+            final Matrix3f basis=new Matrix3f();
+            double clock,seed;int detail;boolean spatial;float x,y,z;
+            void set(Vector3f u,Vector3f w,Vector3f v,double c,double s,int d,WorldGrid g){
+                up.set(u);wind.set(w);view.set(v);clock=c;seed=s;detail=d;spatial=g!=null;
+                if(spatial){basis.set(g.worldToLocal);x=g.x;y=g.y;z=g.z;}
+            }
+            boolean matches(Vector3f u,Vector3f w,Vector3f v,double c,double s,int d,WorldGrid g){
+                return up.equals(u)&&wind.equals(w)&&view.equals(v)&&Double.compare(clock,c)==0&&Double.compare(seed,s)==0&&detail==d&&spatial==(g!=null)
+                        &&(!spatial||(basis.equals(g.worldToLocal)&&Float.compare(x,g.x)==0&&Float.compare(y,g.y)==0&&Float.compare(z,g.z)==0));
+            }
+        }
+        private long cachedFrame=Long.MIN_VALUE,lastRepeatedFrame=Long.MIN_VALUE;
+        private boolean cachedValid;
+        private final DrawKey cachedKey=new DrawKey();
+        private boolean hasKey;
+        private float[] cachedPositions;
+        private int[] cachedColors;
+        private int cachedCount;
+        private boolean recording;
+        private int emitted;
+        private void vertex(Matrix4f matrix,FlameVertexBatch out,float x,float y,float z,int color,int alpha){
+            out.vertex(matrix,x,y,z,color,alpha);
+            emitted++;
+            if(!recording)return;
+            if(cachedCount==CACHE_LIMIT){recording=false;hasKey=false;return;}
+            if(cachedColors==null){cachedColors=new int[64];cachedPositions=new float[192];}
+            if(cachedCount==cachedColors.length){int cap=Math.min(CACHE_LIMIT,cachedColors.length*2);cachedColors=Arrays.copyOf(cachedColors,cap);cachedPositions=Arrays.copyOf(cachedPositions,cap*3);}
+            int i=cachedCount*3;cachedPositions[i]=x;cachedPositions[i+1]=y;cachedPositions[i+2]=z;
+            cachedColors[cachedCount++]=(alpha<<24)|color;
+        }
         Shell(List<Vector3f[]> polygons,boolean primary){
             this.primary=primary;
             Map<Key,Integer> indices=new HashMap<>();
@@ -47,14 +86,37 @@ final class CastlevaniaFlameMesh {
                 }
             }
             points=vertices.toArray(Vector3f[]::new);normals=sums.toArray(Vector3f[]::new);
-            faces=topology.stream().mapToInt(Integer::intValue).toArray();phases=new double[points.length];xyz=new float[points.length*6];opacity=new int[points.length*2];
+            faces=topology.stream().mapToInt(Integer::intValue).toArray();
+            int[] tri=new int[faces.length/4*6];int ntri=0;
+            for(int k=0;k<faces.length;k+=4){
+                int a=faces[k],b=faces[k+1],c=faces[k+2],d=faces[k+3];
+                tri[ntri++]=a;tri[ntri++]=b;tri[ntri++]=c;
+                if(a!=c&&c!=d&&d!=a){tri[ntri++]=a;tri[ntri++]=c;tri[ntri++]=d;}
+            }
+            triangles=Arrays.copyOf(tri,ntri);phases=new double[points.length];xyz=new float[points.length*6];opacity=new int[points.length*2];
             for(int i=0;i<points.length;i++){
                 Vector3f p=points[i],n=normals[i];if(n.lengthSquared()>1e-20)n.normalize().mul(volume<0?-1:1);else n.set(0,1,0);
                 phases[i]=p.x*109.7+p.y*79.1+p.z*127.3;
             }
         }
-        void draw(PoseStack stack,VertexConsumer out,Vector3f up,Vector3f wind,Vector3f view,double clock,double seed,int detail,WorldGrid grid){
+        void draw(PoseStack stack,FlameVertexBatch out,SampleBatch batch,Vector3f up,Vector3f wind,Vector3f view,double clock,double seed,int detail,WorldGrid grid){
             Matrix4f matrix=stack.last().pose();
+            long started=WhipRenderDiagnostics.start();
+            long frame=WhipRenderDiagnostics.frameId();
+            boolean track=WhipRenderDiagnostics.inFrame();
+            boolean repeated=track&&hasKey&&frame==cachedFrame&&cachedKey.matches(up,wind,view,clock,seed,detail,grid);
+            if(repeated)lastRepeatedFrame=frame;
+            if(repeated&&cachedValid){
+                WhipRenderDiagnostics.cache(true);
+                try{for(int i=0;i<cachedCount;i++){int j=i*3,color=cachedColors[i];out.vertex(matrix,cachedPositions[j],cachedPositions[j+1],cachedPositions[j+2],color&0xFFFFFF,color>>>24);}}
+                finally{WhipRenderDiagnostics.vertices(cachedCount);WhipRenderDiagnostics.end(WhipRenderDiagnostics.Kind.FLAME_SHELL,started);}return;
+            }
+            WhipRenderDiagnostics.cache(false);
+
+            cachedFrame=frame;hasKey=track;if(track)cachedKey.set(up,wind,view,clock,seed,detail,grid);cachedCount=0;cachedValid=false;
+            recording=track&&(repeated||lastRepeatedFrame==frame-1);emitted=0;
+            boolean complete=false;
+            try{
             for(int i=0;i<points.length;i++){
                 Vector3f p=points[i],n=normals[i];double phase=phases[i]+seed;
                 double noise=.5+.5*Math.sin(clock*15+phase+1.15*Math.sin(clock*7-phase*.7));
@@ -64,18 +126,22 @@ final class CastlevaniaFlameMesh {
                 double lift=.009+.047*peak*(.48+.52*facing);
                 double edge=1-Math.min(1,Math.abs(n.dot(view)));
                 double visibility=.25+.65*edge+.10*peak;
-                for(int layer=0;layer<2;layer++){
-                    if(detail==1&&layer==1)break;
+                double windScale=.35+.65*noise;
+                float dx=(float)(n.x*offset+up.x*lift+wind.x*windScale);
+                float dy=(float)(n.y*offset+up.y*lift+wind.y*windScale);
+                float dz=(float)(n.z*offset+up.z*lift+wind.z*windScale);
+                for(int layer=0;layer<(detail==1?1:2);layer++){
                     float s=layer==0?1f:.52f;
                     int j=(i*2+layer)*3;
                     opacity[i*2+layer]=(int)((layer==0?168:230)*visibility);
-                    xyz[j]=p.x+s*(float)(n.x*offset+up.x*lift+wind.x*(.35+.65*noise));
-                    xyz[j+1]=p.y+s*(float)(n.y*offset+up.y*lift+wind.y*(.35+.65*noise));
-                    xyz[j+2]=p.z+s*(float)(n.z*offset+up.z*lift+wind.z*(.35+.65*noise));
+                    xyz[j]=p.x+s*dx;
+                    xyz[j+1]=p.y+s*dy;
+                    xyz[j+2]=p.z+s*dz;
                 }
             }
             if(grid!=null){
                 for(int i=0;i<xyz.length;i+=3){
+                    if(detail==1&&(i/3&1)==1)continue;
                     grid.toGrid(xyz[i],xyz[i+1],xyz[i+2],scratch);
                     xyz[i]=scratch.x;xyz[i+1]=scratch.y;xyz[i+2]=scratch.z;
                 }
@@ -83,17 +149,23 @@ final class CastlevaniaFlameMesh {
             for(int layer=0;layer<(detail==1?1:2);layer++){
                 int color=layer==0?(detail==1?0xFA5918:0xE72A15):0xFF851B;
                 if(grid==null){
-                    for(int index:faces){int j=(index*2+layer)*3;out.vertex(matrix,xyz[j],xyz[j+1],xyz[j+2]).color(color>>16&255,color>>8&255,color&255,opacity[index*2+layer]).endVertex();}
-                }else for(int k=0;k<faces.length;k+=4){
-                    int a=(faces[k]*2+layer)*3,b=(faces[k+1]*2+layer)*3,c=(faces[k+2]*2+layer)*3,d=(faces[k+3]*2+layer)*3;
-                    emitPixels(matrix,out,grid,a,b,c,color);
-                    if(a!=c&&c!=d&&d!=a)emitPixels(matrix,out,grid,a,c,d,color);
+                    for(int index:faces){int j=(index*2+layer)*3;vertex(matrix,out,xyz[j],xyz[j+1],xyz[j+2],color,opacity[index*2+layer]);}
+                }else for(int k=0;k<triangles.length;){
+                    int count=Math.min(SAMPLE_BATCH,(triangles.length-k)/3);
+                    long sampled=WhipRenderDiagnostics.start();
+                    for(int t=0;t<count;t++,k+=3){
+                        int a=(triangles[k]*2+layer)*3,b=(triangles[k+1]*2+layer)*3,c=(triangles[k+2]*2+layer)*3;
+                        int axis=FlameSpatialPatch.triangleAxis(xyz,a,b,c);batch.axes[t]=axis;
+                        batch.counts[t]=WorldFlamePixels.sample(xyz,a,b,c,axis,opacity[a/3],opacity[b/3],opacity[c/3],batch.samples[t]);
+                    }
+                    WhipRenderDiagnostics.end(WhipRenderDiagnostics.Kind.FLAME_SAMPLE,sampled,count);
+                    for(int t=0;t<count;t++)emitPixels(matrix,out,grid,batch.axes[t],batch.counts[t],batch.samples[t],color);
                 }
             }
+            complete=true;
+            }finally{cachedValid=complete&&recording;if(!complete)hasKey=false;recording=false;WhipRenderDiagnostics.vertices(emitted);WhipRenderDiagnostics.end(WhipRenderDiagnostics.Kind.FLAME_SHELL,started);}
         }
-        private void emitPixels(Matrix4f matrix,VertexConsumer out,WorldGrid grid,int a,int b,int c,int color){
-            int axis=FlameSpatialPatch.triangleAxis(xyz,a,b,c);
-            int n=WorldFlamePixels.sample(xyz,a,b,c,axis,opacity[a/3],opacity[b/3],opacity[c/3],samples);
+        private void emitPixels(Matrix4f matrix,FlameVertexBatch out,WorldGrid grid,int axis,int n,float[] samples,int color){
             int u=(axis+1)%3,v=(axis+2)%3;
             for(int j=0;j<n;j++){
                 int i=j*6,alpha=Math.round(samples[i+4]);if(alpha<1)continue;
@@ -102,13 +174,12 @@ final class CastlevaniaFlameMesh {
                     float du=k==0||k==3?-half:half,dv=k<2?-half:half;
                     float x=samples[i]+(u==0?du:v==0?dv:0),y=samples[i+1]+(u==1?du:v==1?dv:0),z=samples[i+2]+(u==2?du:v==2?dv:0);
                     grid.toLocal(x,y,z,scratch);
-                    out.vertex(matrix,scratch.x,scratch.y,scratch.z).color(color>>16&255,color>>8&255,color&255,alpha).endVertex();
+                    vertex(matrix,out,scratch.x,scratch.y,scratch.z,color,alpha);
                 }
             }
         }
     }
-    // Convert after animation and segment stretching, not before. In first
-    // person the captured world basis also cancels hand/camera rotations.
+
     private static final class WorldGrid {
         final Matrix3f localToWorld,worldToLocal;
         final float x,y,z;
@@ -121,9 +192,17 @@ final class CastlevaniaFlameMesh {
         void toGrid(float a,float b,float c,Vector3f dest){localToWorld.transform(dest.set(a,b,c));dest.add(x,y,z);}
         void toLocal(float a,float b,float c,Vector3f dest){worldToLocal.transform(dest.set(a-x,b-y,c-z));}
     }
-    static final class Frame {
+    static final class Frame implements AutoCloseable {
         final int detail;
         private final boolean spatial;
+        private SampleBatch sampleBatch;
+        private FlameVertexBatch writer;
+        void begin(VertexConsumer out){
+            writer=new FlameVertexBatch(out,spatial);
+            if(spatial){SampleBatch reusable=SAMPLE_SCRATCH.get();sampleBatch=reusable.busy?new SampleBatch():reusable;sampleBatch.busy=true;}
+        }
+        void finish(){if(writer!=null)writer.finish();}
+        @Override public void close(){try{if(writer!=null)writer.close();}finally{if(sampleBatch!=null)sampleBatch.busy=false;}}
         RenderType type(){return FALLBACK;}
         private final double clock,seed,invDt;
         private final Vec3[] before,after;
@@ -162,7 +241,7 @@ final class CastlevaniaFlameMesh {
                 float det=x.dot(new Vector3f(y).cross(z));
                 if(Float.isFinite(det)&&Math.abs(det)>1e-6f)grid=new WorldGrid(x,y,z,position);
             }
-            int i=0;for(Shell shell:shells){if(detail==2||shell.primary)shell.draw(stack,out,up,drag,view,clock,seed+part*2.399963+i*.719,detail,grid);i++;}
+            int i=0;for(Shell shell:shells){if(detail==2||shell.primary)shell.draw(stack,writer,sampleBatch,up,drag,view,clock,seed+part*2.399963+i*.719,detail,grid);i++;}
         }
     }
 }

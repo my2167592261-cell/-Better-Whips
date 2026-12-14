@@ -10,20 +10,20 @@ public final class WhipConfigNetwork {
     private WhipConfigNetwork() {}
     private static ResourceLocation id(String path) { return new ResourceLocation("better_whips",path); }
     private static void write(FriendlyByteBuf b,WhipConfigSnapshot s) {
-        b.writeBoolean(s.allowEditing); b.writeBoolean(s.enchantable); b.writeBoolean(s.offhand); b.writeBoolean(s.mixedUse); b.writeBoolean(s.slow);
+        b.writeBoolean(s.allowEditing); b.writeBoolean(s.enchantable); b.writeBoolean(s.offhand); b.writeBoolean(s.mixedUse); b.writeBoolean(s.slow); b.writeBoolean(s.witherBreakBlocks);
         for(double v:s.values()) b.writeDouble(v);
     }
     private static WhipConfigSnapshot read(FriendlyByteBuf b) {
-        boolean a=b.readBoolean(),e=b.readBoolean(),o=b.readBoolean(),m=b.readBoolean(),s=b.readBoolean();
+        boolean a=b.readBoolean(),e=b.readBoolean(),o=b.readBoolean(),m=b.readBoolean(),s=b.readBoolean(),w=b.readBoolean();
         double[] values=new double[WhipDamageConfig.allEntries().size()];
         for(int i=0;i<values.length;i++) values[i]=b.readDouble();
-        return new WhipConfigSnapshot(a,e,o,m,s,values);
+        return new WhipConfigSnapshot(a,e,o,m,s,w,values);
     }
     public static void register() {
         var r=ForgePacketBridge.registrar();
         r.playToServer(Query.TYPE,Query.CODEC,(p,c)->{if(c.player() instanceof ServerPlayer player) WhipWorldConfig.send(player,0);});
         r.playToServer(Edit.TYPE,Edit.CODEC,(p,c)->{if(c.player() instanceof ServerPlayer player) WhipWorldConfig.update(player,p.revision,p.values);});
-        r.playToClient(State.TYPE,State.CODEC,(p,c)-> com.betterwhips.client.WhipConfigClient.receive(p));
+        r.playToClient(State.TYPE,State.CODEC,() -> (p,c)-> com.betterwhips.client.WhipConfigClient.receive(p));
     }
     public static void query(){ForgePacketBridge.sendToServer(new Query());}
     public static void edit(long revision,WhipConfigSnapshot values){ForgePacketBridge.sendToServer(new Edit(revision,values));}

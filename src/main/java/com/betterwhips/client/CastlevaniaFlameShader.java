@@ -9,7 +9,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.client.event.RegisterShadersEvent;
 import java.io.IOException;
 
-/** Local surface coverage sampling at full scene depth; no offscreen framebuffer. */
 final class CastlevaniaFlameShader extends RenderType {
     private static volatile ShaderInstance shader;
     static final RenderType PIXEL=create("better_whips_castlevania_flame_spatial",

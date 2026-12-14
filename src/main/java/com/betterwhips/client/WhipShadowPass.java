@@ -20,8 +20,6 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import java.util.ArrayDeque;
 
-/** Shadow-only view of the dispatcher. Never calls a solver, captures a gameplay socket,
- * uses camera FOV, performs view occlusion, or flushes a caller-owned buffer. */
 public final class WhipShadowPass {
     private static final ThreadLocal<ArrayDeque<Frame>> FRAMES = new ThreadLocal<>();
     private record Frame(Player player, float partial, Vec3 origin, Matrix4f pose, Matrix3f normal, Matrix4f inverse) {}
@@ -31,7 +29,7 @@ public final class WhipShadowPass {
         Matrix4f pose=new Matrix4f(stack.last().pose());
         float det=pose.determinant();
         if (!Float.isFinite(det) || Math.abs(det)<1e-8F) return;
-        // Dispatcher coordinates are already camera-relative, including during a light-view pass.
+
         Vec3 origin=new Vec3(Mth.lerp(partial,entity.xOld,entity.getX())-x,
                 Mth.lerp(partial,entity.yOld,entity.getY())-y,Mth.lerp(partial,entity.zOld,entity.getZ())-z);
         ArrayDeque<Frame> q=FRAMES.get();if(q==null){q=new ArrayDeque<>();FRAMES.set(q);}
@@ -45,6 +43,7 @@ public final class WhipShadowPass {
         var f=frame();return f!=null&&f.player==holder&&ShaderCompat.isIrisShadowPass()&&WhipShadowConfig.enabled()&&!holder.isInvisible()&&holder.isAlive()&&
             (context==ItemDisplayContext.THIRD_PERSON_LEFT_HAND||context==ItemDisplayContext.THIRD_PERSON_RIGHT_HAND);
     }
+    static Player currentHolder(){var f=frame();return f==null?null:f.player;}
     static float partial(){return frame().partial;}
     static Vec3 origin(){return frame().origin;}
     static Player player(){return frame().player;}

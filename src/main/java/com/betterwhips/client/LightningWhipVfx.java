@@ -79,13 +79,19 @@ public final class LightningWhipVfx extends RenderType {
         }
     }
 
-    // Pixel VFX are actual world surfaces. Never route the LASH body through here.
     static final RenderType PIXEL_EFFECTS=WhipTrailRenderType.createTrail("better_whips_lightning_world_pixels");
+
+    static final RenderType TIP_TRAIL=WhipTrailRenderType.createTrail("better_whips_lightning_tip_trail");
+    static void renderTipArc(PoseStack stack,VertexConsumer out,Vec3[] points,int seed,float intensity,float thickness,Style style,float[] visibility) {
+        long started=WhipRenderDiagnostics.start();
+        try { LightningArcMesh.emitBlueArc(stack,out,points,seed,intensity,thickness,style,visibility); }
+        finally { WhipRenderDiagnostics.end(WhipRenderDiagnostics.Kind.LIGHTNING_TIP,started); }
+    }
     static void renderPixelArc(PoseStack stack,VertexConsumer out,Vec3[] points,int seed,float intensity,float thickness,Style style) {
         renderPixelArc(stack,out,points,seed,intensity,thickness,style,null);
     }
     static void renderPixelArc(PoseStack stack,VertexConsumer out,Vec3[] points,int seed,float intensity,float thickness,Style style,float[] visibility) {
-        LightningArcMesh.emitPixel(stack,out,points,seed,intensity,thickness,style,visibility);
+        LightningArcMesh.emitBlueArc(stack,out,points,seed,intensity,thickness,style,visibility);
     }
 
     static void render(PoseStack stack, VertexConsumer out, Vec3[] points, int seed) {

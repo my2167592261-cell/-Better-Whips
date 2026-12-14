@@ -9,10 +9,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Cached colored geometry for shader packs which replace mod fragment programs.
- * Consumes the SAME blade/ribbon quads, so motion, width and trail length agree.
- * No generated textures, GL state changes, frame-buffer binds or per-frame reads.
- */
 final class PossessionShaderpackMesh implements VertexConsumer {
     private record Sample(double u, double v, float r, float g, float b, float a) { }
     private record Cell(Sample a, Sample b, Sample c, Sample d) { }
@@ -55,7 +51,7 @@ final class PossessionShaderpackMesh implements VertexConsumer {
                 return new float[] {(float)(center[0] * light), (float)(center[1] * light), (float)(center[2] * light), 1};
             });
             List<Cell> body = grid(steps(8), steps(24), (u, v) -> {
-                // Local v runs tail -> tip on the original body glow quad.
+
                 double sourceV = 1D - v;
                 double factor = Math.exp(-.5D * square((u - .5D) * 3D / .40D)) * (.39D / 4.46D)
                         * smooth(sourceV / .55D) * (1D - smooth((sourceV - .96D) / .04D));

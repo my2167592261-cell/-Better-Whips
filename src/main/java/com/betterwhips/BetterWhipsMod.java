@@ -73,6 +73,7 @@ public final class BetterWhipsMod {
         MinecraftForge.EVENT_BUS.addListener(com.betterwhips.village.WhipmasterVillage::onHurt);
         MinecraftForge.EVENT_BUS.addListener(com.betterwhips.village.WhipmasterVillage::onInteract);
         ModEffects.MOB_EFFECTS.register(modBus);
+        com.betterwhips.relay.RelayCombat.registerSounds();
         ModSounds.SOUND_EVENTS.register(modBus);
         ModParticles.PARTICLES.register(modBus);
         ModCreativeTabs.CREATIVE_TABS.register(modBus);
@@ -99,6 +100,10 @@ public final class BetterWhipsMod {
         CastlevaniaWhipNetwork.register();
         com.betterwhips.network.CrystalProjectileNetwork.register();
         com.betterwhips.sculk.SculkWhipNetwork.register();
+        com.betterwhips.relay.RelayNet.register();
+        MinecraftForge.EVENT_BUS.register(com.betterwhips.relay.RelayCombat.class);
+        MinecraftForge.EVENT_BUS.register(com.betterwhips.relay.RelayDomain.class);
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.betterwhips.client.RelayClient.init(modBus));
         MinecraftForge.EVENT_BUS.addListener(com.betterwhips.sculk.SculkWhipCombat::onTick);
         MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, com.betterwhips.sculk.SculkWhipCombat::onWorldSound);
         MinecraftForge.EVENT_BUS.addListener(com.betterwhips.sculk.SculkWhipCombat::onVanillaAttack);
@@ -120,6 +125,7 @@ public final class BetterWhipsMod {
         MinecraftForge.EVENT_BUS.addListener(ChainWhipCombat::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(SpineWhipCombat::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(WitherWhipCombat::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, WitherWhipCombat::onExplosionDetonate);
         MinecraftForge.EVENT_BUS.addListener(GoldenHeavyWhipCombat::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(DiamondBladeWhipCombat::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(EmeraldWhipCombat::onServerTick);

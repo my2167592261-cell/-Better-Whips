@@ -13,7 +13,7 @@ public final class SculkWhipNetwork {
         var r=ForgePacketBridge.registrar();
         r.playToServer(Swing.TYPE,Swing.CODEC,(msg,ctx)->{if(ctx.player() instanceof ServerPlayer p)SculkWhipCombat.attack(p,msg.hand(),msg.seed());});
         r.playToServer(Socket.TYPE,Socket.CODEC,(msg,ctx)->{if(ctx.player() instanceof ServerPlayer p)SculkWhipCombat.socket(p,msg.hand(),msg.offset(),msg.axis());});
-        r.playToClient(Snapshot.TYPE,Snapshot.CODEC,com.betterwhips.client.SculkWhipClient::receive);
+        r.playToClient(Snapshot.TYPE,Snapshot.CODEC,() -> com.betterwhips.client.SculkWhipClient::receive);
     }
     public record Swing(InteractionHand hand,long seed) implements CustomPacketPayload {
         static final Type<Swing> TYPE=new Type<>(new ResourceLocation("better_whips","sculk_swing"),Swing.class);

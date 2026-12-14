@@ -25,8 +25,8 @@ public final class SeaRippleWhipNetwork {
         registrar.playToServer(Request.TYPE,Request.CODEC,(payload,context)->context.enqueueWork(()->{
             if(context.player() instanceof ServerPlayer player) SeaRippleWhipCombat.request(player,payload.action(),payload.sequence());
         }));
-        registrar.playToClient(Snapshot.TYPE,Snapshot.CODEC,(payload,context)->context.enqueueWork(()->SeaRippleWhipClientState.receive(payload)));
-        registrar.playToClient(Impact.TYPE,Impact.CODEC,(payload,context)->context.enqueueWork(()->SeaRippleWhipEffects.receive(payload)));
+        registrar.playToClient(Snapshot.TYPE,Snapshot.CODEC,() -> (payload,context)->context.enqueueWork(()->SeaRippleWhipClientState.receive(payload)));
+        registrar.playToClient(Impact.TYPE,Impact.CODEC,() -> (payload,context)->context.enqueueWork(()->SeaRippleWhipEffects.receive(payload)));
     }
     public static void request(int action,long sequence) { ForgePacketBridge.sendToServer(new Request(action,sequence)); }
     public static void nearby(ServerLevel level,Vec3 position,CustomPacketPayload packet) {

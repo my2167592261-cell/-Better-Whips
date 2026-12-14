@@ -7,7 +7,6 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL30;
 
-/** Keeps world occlusion when Veil binds a separate first-person depth buffer. */
 public final class WhipFirstPersonDepthBuffer {
     private static int worldFramebuffer = -1;
     private static int width, height;
@@ -19,8 +18,6 @@ public final class WhipFirstPersonDepthBuffer {
         if ((mask & GL11.GL_DEPTH_BUFFER_BIT) == 0 || !WhipFirstPersonDepth.shouldPreserveWorldDepth()) return mask;
         if (!VeilPresence.PRESENT) return mask & ~GL11.GL_DEPTH_BUFFER_BIT;
 
-        // Veil must clear its OWN depth attachment each frame. Retaining that
-        // attachment would keep stale hand depth, rather than world depth.
         var target = Minecraft.getInstance().getMainRenderTarget();
         capture(GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING), target.width, target.height);
         return mask;
@@ -34,7 +31,7 @@ public final class WhipFirstPersonDepthBuffer {
 
     public static void beforeRenderHand() {
         int source = worldFramebuffer;
-        worldFramebuffer = -1; // Consume once, including skipped/incompatible targets.
+        worldFramebuffer = -1;
         if (source <= 0 || width <= 0 || height <= 0) return;
         int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         if (source == draw || draw == 0) return;
@@ -47,8 +44,7 @@ public final class WhipFirstPersonDepthBuffer {
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
             if (sourceSamples != targetSamples) return;
             GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, source);
-            // Blitting depth requires matching attachment formats. Leave Veil's
-            // clean buffer alone for an unusual framebuffer supplied by a mod.
+
             if (!sameDepthFormat()) return;
             if (scissor) GL11.glDisable(GL11.GL_SCISSOR_TEST);
             GL30.glBlitFramebuffer(0, 0, width, height, 0, 0, width, height,

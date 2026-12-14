@@ -11,7 +11,7 @@ public final class ModProfessions {
     private ModProfessions() {}
     public static final DeferredRegister<VillagerProfession> PROFESSIONS =
             DeferredRegister.create(ForgeRegistries.VILLAGER_PROFESSIONS, "better_whips");
-    // This profession is assigned by the village recruitment system, not a workstation.
+
     public static final RegistryObject<VillagerProfession> WHIPMASTER = PROFESSIONS.register("whipmaster",
             () -> new VillagerProfession("whipmaster", poi -> false, poi -> false,
                     ImmutableSet.of(), ImmutableSet.of(), null));

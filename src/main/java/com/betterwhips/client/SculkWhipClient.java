@@ -57,13 +57,12 @@ public final class SculkWhipClient {
         Local(Player p,InteractionHand h){player=p;hand=h;slot=p.getInventory().selected;motion=new SculkWhipMotion(p,h);}
         void receive(SculkWhipNetwork.Snapshot msg,long now){
             if(msg.tick()<latestTick)return;latestTick=msg.tick();
-            // Map the server's pulse age to the local clock. Do not restart the pulse each packet.
+
             if(msg.pulse()!=serverPulse){serverPulse=msg.pulse();pulseAt=now-(msg.tick()-msg.pulse());}
             if(msg.attack()!=serverAttack){
                 serverAttack=msg.attack();
                 if(msg.attack()>SculkWhipMotion.NEVER){
-                    // Begin only upon server acknowledgement. Do not play a local attack
-                    // that might later be rejected by cooldown or the XP requirement.
+
                     pending=Long.MIN_VALUE;
                     long start=now-(msg.tick()-msg.attack());
                     motion.begin(player,hand,start);requestTick=now;
@@ -74,8 +73,7 @@ public final class SculkWhipClient {
             if(pending!=Long.MIN_VALUE&&now-pending>60)pending=Long.MIN_VALUE;
             if(pending==Long.MIN_VALUE&&Math.abs((now-motion.attack)-(msg.tick()-msg.attack()))<=1){
                 motion.thrustBlocked=msg.thrustBlocked();
-                // Do not continuously pull a free-swinging local rope onto delayed server positions.
-                // Only reconcile the cold-draw obstruction; ordinary swings retain local momentum.
+
                 if(msg.thrust()&&msg.thrustBlocked()&&now-motion.attack<=SculkWhipMotion.THRUST_DURATION+1)correction=msg;
             }
         }
@@ -88,7 +86,7 @@ public final class SculkWhipClient {
         Visual sample(double now,double partial){
             double pos=clamp(partial)*SculkWhipSolver.SUBSTEPS;int a=Math.min(SculkWhipSolver.SUBSTEPS-1,(int)pos);double f=pos-a;
             double time=now-1+partial;
-            // The pose begins on server acceptance; geometry is sampled from actual substeps.
+
             double age=time-motion.attack;if(requestTick==(long)now&&age<0)age=0;
             return new Visual(blend(motion.samples[a],motion.samples[a+1],f),lerp(motion.lengths[a],motion.lengths[a+1],f),lerp(motion.openings[a],motion.openings[a+1],f),time-pulseAt,time,age,motion.windup,motion.sign,motion.thrust);
         }

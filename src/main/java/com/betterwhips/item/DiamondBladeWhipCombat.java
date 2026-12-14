@@ -136,12 +136,9 @@ public final class DiamondBladeWhipCombat {
     private static final Map<UUID, Long> NEXT_PRECISION_TICK = new HashMap<>();
     private static final List<WhipShockwavePulse> ACTIVE_SHOCKWAVES = new ArrayList<>();
 
-
     private static final Map<UUID, Integer> MAGIC_HIT_COUNTERS = new HashMap<>();
 
     private DiamondBladeWhipCombat() {}
-
-
 
     public static void begin(ServerLevel level, Player player, InteractionHand hand) {
         beginChargedSlam(level, player, hand);
@@ -640,7 +637,6 @@ public final class DiamondBladeWhipCombat {
         boolean matches(ServerLevel level, InteractionHand hand, HumanoidArm arm) {
             return originalLevel == level && this.hand == hand && this.arm == arm;
         }
-
 
         void clearSyncedPrecisionPose() {
             syncedHandleAxis = Vec3.ZERO;
@@ -2069,7 +2065,7 @@ public final class DiamondBladeWhipCombat {
                     pulse.impact.x + currentOuter + 2.0D, level.getMaxBuildHeight(),
                     pulse.impact.z + currentOuter + 2.0D);
             for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, area,
-                    living -> living.isAlive() && !isOwnerFriendly(owner, living))) {
+                    living -> living.isAlive() && !WhipEntityTargeting.fixture(living) && !isOwnerFriendly(owner, living))) {
                 if (pulse.hitEntityIds.contains(victim.getId())) {
                     continue;
                 }
@@ -2237,7 +2233,6 @@ public final class DiamondBladeWhipCombat {
         if (!damaged) {
             return false;
         }
-
 
         float physicalDamageDealt = Math.max(0.0F, beforeDamage
                 - (target.getHealth() + target.getAbsorptionAmount()));

@@ -31,19 +31,19 @@ public final class AmethystWhipNetwork {
         registrar.playToClient(
                 WhipShockwavePayload.TYPE,
                 WhipShockwavePayload.STREAM_CODEC,
-                AmethystWhipClientNetwork::handleShockwave);
+                () -> AmethystWhipClientNetwork::handleShockwave);
         registrar.playToClient(
                 AttackSpeedStacksPayload.TYPE,
                 AttackSpeedStacksPayload.STREAM_CODEC,
-                AmethystWhipClientNetwork::handleAttackSpeedStacks);
+                () -> AmethystWhipClientNetwork::handleAttackSpeedStacks);
         registrar.playToClient(
                 HitGlowBurstPayload.TYPE,
                 HitGlowBurstPayload.STREAM_CODEC,
-                AmethystWhipClientNetwork::handleHitGlowBurst);
+                () -> AmethystWhipClientNetwork::handleHitGlowBurst);
         registrar.playToClient(
                 AmethystProjectilePayload.TYPE,
                 AmethystProjectilePayload.STREAM_CODEC,
-                AmethystWhipClientNetwork::handleAmethystProjectile);
+                () -> AmethystWhipClientNetwork::handleAmethystProjectile);
     }
 
     public static void sendPrecisionAttack() {

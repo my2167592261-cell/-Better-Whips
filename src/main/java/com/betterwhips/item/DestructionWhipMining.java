@@ -25,7 +25,6 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import java.util.*;
 
-/** Server-authoritative, hold-to-drill. Only the server's initial eye ray is trusted. */
 public final class DestructionWhipMining {
     public static final double REACH = 11.0;
     private static final long TIMEOUT = 12;
@@ -39,7 +38,7 @@ public final class DestructionWhipMining {
                 && WhipHandUtil.usableHand(p, ModItems.DESTRUCTION_WHIP.get()) == net.minecraft.world.InteractionHand.MAIN_HAND;
     }
     public static BlockHitResult target(Level level, Player p, Vec3 origin, Vec3 end) {
-        // Never force-load chunks along a remote tool ray.
+
         for (int i=0;i<=44;i++) if (!level.hasChunkAt(BlockPos.containing(origin.lerp(end,i/44.0)))) return null;
         BlockHitResult hit=level.clip(new ClipContext(origin,end,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,p));
         return hit.getType()==HitResult.Type.BLOCK ? hit : null;
@@ -77,8 +76,7 @@ public final class DestructionWhipMining {
     public static void onVanillaDig(PlayerInteractEvent.LeftClickBlock e) {
         if(mode(e.getEntity())) e.setCanceled(true);
     }
-    // Forge fires this during vanilla destroyBlock, including vanilla loot and XP.
-    // Do not collect old drops, or drops from unrelated locations.
+
     public static void onDrop(EntityJoinLevelEvent e) {
         Harvest h=HARVEST.get();
         if(h==null||e.loadedFromDisk()||e.getLevel()!=h.level||e.getEntity().position().distanceToSqr(Vec3.atCenterOf(h.pos))>4.0)return;
@@ -93,6 +91,7 @@ public final class DestructionWhipMining {
     private record Harvest(ServerPlayer owner,ServerLevel level,BlockPos pos){}
     private static final class Session {
         final ServerLevel level; final ItemStack tool; final Vec3 origin,dir,end;
+        boolean advanced;
         final int entityId; long lastInput; BlockPos block; BlockState state; float progress;
         double extension; int crack=-1; Vec3 tip;
         Session(ServerPlayer p,Vec3 origin,Vec3 dir){this.level=p.serverLevel();tool=p.getMainHandItem();this.origin=origin;this.dir=dir;end=origin.add(dir.scale(REACH));entityId=p.getId();lastInput=level.getGameTime();tip=origin;}
@@ -102,10 +101,12 @@ public final class DestructionWhipMining {
             BlockHitResult hit=target(level,p,origin,end);
             if(!mineable(level,p,hit)||p.getEyePosition().distanceToSqr(hit.getLocation())>REACH*REACH
                     ||p.getEyePosition().distanceToSqr(origin)>2.25)return false;
-            // Moving while drilling must not grant a path through a newly intervening wall.
+
             BlockHitResult sight=target(level,p,p.getEyePosition(),hit.getLocation().add(dir.scale(.04)));
             if(sight==null||!sight.getBlockPos().equals(hit.getBlockPos()))return false;
             BlockPos pos=hit.getBlockPos(); BlockState bs=level.getBlockState(pos);
+
+            if(advanced && bs.hasBlockEntity())return false;
             if(!pos.equals(block)||state!=bs){clearCracks();block=pos.immutable();state=bs;}
             double depth=hit.getLocation().subtract(origin).dot(dir);
             extension=Math.min(depth,extension+2.0);tip=origin.add(dir.scale(Math.max(0,extension-0.04)));
@@ -119,13 +120,13 @@ public final class DestructionWhipMining {
             if(progress<1)return true;
             clearCracks();
             boolean success;
+            if(WhipEntityTargeting.protectedSupport(level,pos))return false;
             HARVEST.set(new Harvest(p,level,pos));
             try {success=p.gameMode.destroyBlock(pos);} finally {HARVEST.remove();}
-            // Vanilla's playerWillDestroy sends level event 2001 to nearby clients
-            // except the breaker, who normally predicts it in MultiPlayerGameMode.
-            // Our remote drill bypasses that prediction. Repair only the missing recipient.
+
             if(success && level.getBlockState(pos)!=bs)
                 p.connection.send(new ClientboundLevelEventPacket(2001,pos,Block.getId(bs),false));
+            advanced|=success;
             return success && !tool.isEmpty();
         }
     }

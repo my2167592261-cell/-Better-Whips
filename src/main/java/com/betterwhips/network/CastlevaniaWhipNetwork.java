@@ -15,12 +15,12 @@ public final class CastlevaniaWhipNetwork {
         registrar.playToServer(Request.TYPE,Request.CODEC,(m,c)->{
             if(c.player() instanceof ServerPlayer player) CastlevaniaWhipCombat.start(player,m.offhand?InteractionHand.OFF_HAND:InteractionHand.MAIN_HAND);
         });
-        registrar.playToClient(Started.TYPE,Started.CODEC,(m,c)->CastlevaniaWhipClient.accept(m));
-        registrar.playToClient(NpcStarted.TYPE,NpcStarted.CODEC,(m,c)->CastlevaniaWhipClient.acceptNpc(m));
+        registrar.playToClient(Started.TYPE,Started.CODEC,() -> (m,c)->CastlevaniaWhipClient.accept(m));
+        registrar.playToClient(NpcStarted.TYPE,NpcStarted.CODEC,() -> (m,c)->CastlevaniaWhipClient.acceptNpc(m));
         registrar.playToServer(FreeInput.TYPE,FreeInput.CODEC,(m,c)->{
             if(c.player() instanceof ServerPlayer player)CastlevaniaWhipCombat.freeInput(player,m);
         });
-        registrar.playToClient(FreeState.TYPE,FreeState.CODEC,(m,c)->CastlevaniaWhipClient.acceptFree(m));
+        registrar.playToClient(FreeState.TYPE,FreeState.CODEC,() -> (m,c)->CastlevaniaWhipClient.acceptFree(m));
     }
 
     public record FreeInput(boolean offhand,boolean active,double ax,double ay,double az,double fx,double fy,double fz) implements ForgePacketBridge.CustomPacketPayload {

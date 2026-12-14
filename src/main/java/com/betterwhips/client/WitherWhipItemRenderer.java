@@ -6,7 +6,6 @@ import com.mojang.math.Axis;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.Minecraft;
 import com.betterwhips.item.WitherWhipItem;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.entity.ItemRenderer;
@@ -14,7 +13,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
-public final class WitherWhipItemRenderer extends BlockEntityWithoutLevelRenderer {
+public final class WitherWhipItemRenderer extends WhipItemRendererBase {
 
     public WitherWhipItemRenderer(BlockEntityRenderDispatcher blockEntityRenderDispatcher,
                                       EntityModelSet entityModelSet) {
@@ -22,7 +21,7 @@ public final class WitherWhipItemRenderer extends BlockEntityWithoutLevelRendere
     }
 
     @Override
-    public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack poseStack,
+    protected void renderWhip(ItemStack stack, ItemDisplayContext context, PoseStack poseStack,
                              MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         boolean held = context.firstPerson()
                 || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND

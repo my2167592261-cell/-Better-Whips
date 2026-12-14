@@ -32,13 +32,11 @@ import com.betterwhips.client.WindwhispererWhipPhysics;
 
 import net.minecraftforge.eventbus.api.IEventBus;
 
-
 import net.minecraftforge.common.MinecraftForge;
-
 
 public final class BetterWhipsClient {
     private static void registerEggColors(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {
-        // Vanilla villager egg pattern; warm ochre base and golden yellow spots.
+
         event.register((stack, layer) -> layer == 0 ? 0xAD8849 : layer == 1 ? 0xE9C458 : 0xFFFFFF,
                 com.betterwhips.registry.ModItems.WHIPMASTER_SPAWN_EGG.get());
     }
@@ -48,6 +46,9 @@ public final class BetterWhipsClient {
         modBus.addListener(WhipmasterRenderer::onAddLayers);
         modBus.addListener(BetterWhipsClient::registerEggColors);
         MinecraftForge.EVENT_BUS.addListener(WhipmasterRenderer::onRender);
+        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.HIGHEST,WhipRenderDiagnostics::onRenderTick);
+        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.HIGHEST,WhipWorldRenderSpace::captureScene);
+        MinecraftForge.EVENT_BUS.addListener(WhipRenderDiagnostics::commands);
         modBus.addListener(RoyalSlimeWhipHudOverlay::registerShaders);
         modBus.addListener(LightningWhipVfx::registerShaders);
         modBus.addListener(SeaRippleWhipVfx::registerShaders);

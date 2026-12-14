@@ -20,11 +20,9 @@ public final class ModDamageTypes {
             new ResourceLocation(BetterWhipsMod.MOD_ID, "royal_slime_whip")
     );
 
-    /** Dedicated tag bonus damage, distinct from the pet's original strike. */
     public static final ResourceKey<DamageType> TERRARIA_SUMMON_MARK = ResourceKey.create(
             Registries.DAMAGE_TYPE, new ResourceLocation(BetterWhipsMod.MOD_ID, "terraria_summon_mark"));
 
-    /** Direct Terraria whip hits are summon damage, separate from pet/tag procs. */
     public static final ResourceKey<DamageType> TERRARIA_WHIP_SUMMON = ResourceKey.create(
             Registries.DAMAGE_TYPE, new ResourceLocation(BetterWhipsMod.MOD_ID, "terraria_whip_summon"));
 

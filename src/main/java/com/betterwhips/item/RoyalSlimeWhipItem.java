@@ -14,7 +14,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import java.util.List;
 
-/** Retired concept: registry identity and inventory icon are retained. */
 public final class RoyalSlimeWhipItem extends Item {
     public static final float BASE_DAMAGE = 1.0F;
     public static final int RIGHT_CHARGE_TICKS = 60;

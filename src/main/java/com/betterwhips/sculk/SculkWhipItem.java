@@ -27,7 +27,7 @@ public final class SculkWhipItem extends WhipItem {
     }
     @Override public int getEnchantmentValue() { return WhipDamageConfig.whipsEnchantable() ? 9 : 0; }
     @Override public boolean isEnchantable(ItemStack stack) { return WhipDamageConfig.whipsEnchantable() && stack.getCount()==1; }
-    @Override public void initializeClient(Consumer<IClientItemExtensions> consumer) { com.betterwhips.client.WhipClientExtensions.sculkWhip(consumer); }
+    @Override public void initializeClient(Consumer<IClientItemExtensions> consumer) { if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) com.betterwhips.client.WhipClientExtensions.sculkWhip(consumer); }
     @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("tooltip.better_whips.sculk_whip.lore").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         lines.add(Component.translatable("tooltip.better_whips.sculk_whip.range").withStyle(ChatFormatting.GRAY));

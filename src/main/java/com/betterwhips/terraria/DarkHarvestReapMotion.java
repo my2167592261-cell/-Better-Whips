@@ -2,7 +2,6 @@ package com.betterwhips.terraria;
 
 import net.minecraft.world.phys.Vec3;
 
-/** Identical homing step on both sides; only the server decides arrivals/damage. */
 public final class DarkHarvestReapMotion {
     public static final int IMPACT_EVENT = -2;
     public static final int WHIP_HIT_EVENT = -3;

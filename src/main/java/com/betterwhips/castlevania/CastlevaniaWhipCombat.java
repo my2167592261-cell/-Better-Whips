@@ -48,8 +48,6 @@ public final class CastlevaniaWhipCombat {
     private static final Map<UUID,Long> LAST_ATTACK=new HashMap<>();
     private static final Map<UUID,Long> LAST_FREE_VIBRATION=new HashMap<>();
 
-    // Villagers are real actors, not fake players. The player and NPC use the same
-    // motion solver, attack frames, swept contact, damage values and sounds.
     private static final class NpcHeld {
         final Villager owner;
         final ServerLevel level;
@@ -62,8 +60,7 @@ public final class CastlevaniaWhipCombat {
         LivingEntity tacticalTarget;
         boolean pursuing;
         long spaceUntil = Long.MIN_VALUE;
-        // Four actual movement ticks after the eight-tick attack. This is an AI
-        // decision interval, not a change to the weapon's attack-speed formula.
+
         static final int MIN_RETREAT_TICKS = 4;
         NpcHeld(Villager owner, ServerLevel level) { this.owner=owner; this.level=level; }
     }
@@ -89,7 +86,7 @@ public final class CastlevaniaWhipCombat {
         NpcHeld h=NPC.get(v.getUUID());
         return h!=null&&h.owner==v&&!npcActive(v)&&v.level().getGameTime()<h.retreatUntil;
     }
-    // A committed swing must finish even if vanilla changes activity or equipment.
+
     public static void maintainNpcAttack(Villager v) {
         if(!npcActive(v))return;
         if(v.isSleeping())v.stopSleeping();
@@ -100,8 +97,7 @@ public final class CastlevaniaWhipCombat {
         }
         lockNpcAttackMovement(v);
     }
-    /** Called both before and after vanilla mob AI to prevent panic's move control
-     * from walking forward while our attack is facing the enemy. */
+
     public static void lockNpcAttackMovement(Villager v) {
         NpcHeld h=NPC.get(v.getUUID());
         if(h==null||h.owner!=v||!npcActive(v))return;
@@ -127,7 +123,7 @@ public final class CastlevaniaWhipCombat {
         if(pursue)h.spaceUntil=Long.MIN_VALUE;
         applyNpcMovement(v);
     }
-    /** Reassert tactical navigation after vanilla brain has run, not during swings. */
+
     public static void applyNpcMovement(Villager v) {
         NpcHeld h=NPC.get(v.getUUID());
         if(h==null||h.owner!=v||npcActive(v)||v.isSleeping()||v.isTrading())return;
@@ -153,14 +149,13 @@ public final class CastlevaniaWhipCombat {
         }
         Vec3 away=v.position().subtract(h.danger).multiply(1,0,1);
         var path=v.getNavigation().getPath();
-        // A path replaced by panic/other vanilla behavior is only reusable if it leads away.
+
         if(h.lastRetreatPlan!=Long.MIN_VALUE&&now-h.lastRetreatPlan<4&&!v.getNavigation().isDone()&&path!=null
                 &&Vec3.atBottomCenterOf(path.getTarget()).subtract(v.position()).multiply(1,0,1).dot(away)>0) {
             followTacticalPath(v);return;
         }
         h.lastRetreatPlan=now;
-        // Prefer escape positions that clear the whole nearby group, not just the
-        // selected opponent. The actual navigation still respects terrain.
+
         var nearby=h.level.getEntitiesOfClass(LivingEntity.class,v.getBoundingBox().inflate(12),
                 e->e!=v&&e.isAlive()&&!e.isSpectator()&&((WhipEntityTargeting.isHostileType(e)
                         &&!v.isAlliedTo(e)&&!e.isAlliedTo(v))||WhipmasterVillage.isRetaliationTarget(v,e)));
@@ -211,8 +206,7 @@ public final class CastlevaniaWhipCombat {
         Vec3 aim=target.getBoundingBox().getCenter().subtract(v.getEyePosition()).normalize();
         if(aim.lengthSqr()<1e-8)aim=v.getLookAngle().normalize();
         faceNpc(v,aim);
-        // Identical unmodified attack speed as the player's weapon, including the
-        // animation-duration floor. Villagers have no native attack-speed attribute.
+
         h.next=now+WhipHandUtil.attackPeriodForSpeed(CastlevaniaWhipKind.LEATHER.attackSpeed(),CastlevaniaWhipMotion.DURATION);
         h.attack=new Attack(level,v.getUUID(),InteractionHand.MAIN_HAND,CastlevaniaWhipKind.LEATHER,aim,now,new HashSet<>());
         h.retreatUntil=Math.max(h.next,now+CastlevaniaWhipMotion.DURATION+NpcHeld.MIN_RETREAT_TICKS);
@@ -220,8 +214,7 @@ public final class CastlevaniaWhipCombat {
         h.tacticalTarget=target;h.pursuing=false;
         h.spaceUntil=target.getMobType()==MobType.UNDEAD ? now+CastlevaniaWhipMotion.DURATION+20 : Long.MIN_VALUE;
         h.danger=target.position();
-        // Brake the old escape velocity once when entering the attack. Do not
-        // suppress subsequent knockback, gravity or other external forces.
+
         Vec3 velocity=v.getDeltaMovement();
         v.setDeltaMovement(0,velocity.y,0);
         slowNpc(v,true);
@@ -368,7 +361,7 @@ public final class CastlevaniaWhipCombat {
             return e.isAlive()&&!e.isRemoved()&&e.isPickable()&&parent.isAlive()&&!parent.isSpectator()
                     &&((owner instanceof Villager v&&WhipmasterVillage.isRetaliationTarget(v,parent))
                     ||(WhipEntityTargeting.isHostileType(e)&&!owner.isAlliedTo(parent)&&!parent.isAlliedTo(owner)))
-                    &&(e instanceof net.minecraftforge.entity.PartEntity<?>||!WhipEntityTargeting.hasAttackableParts(e));
+                    &&(e instanceof net.minecraftforge.entity.PartEntity<?>||!WhipEntityTargeting.partsOnly(e));
         }));
         for(Entity target:targets) {
             var living=WhipEntityTargeting.livingParent(target);
@@ -427,13 +420,13 @@ public final class CastlevaniaWhipCombat {
         return b[i-1].lerp(b[i],u).distanceToSqr(a[i-1].lerp(a[i],u))>=limit*limit;
     }
     private static boolean hurt(Entity target,LivingEntity living,DamageSource source,float amount){
-        if(living==null)return target.hurt(source,amount);
+        if(living==null)return WhipEntityTargeting.hurtContact(target,source,amount);
         int previousFrames=living.invulnerableTime;
         LivingEntityHurtStateAccessor state=(LivingEntityHurtStateAccessor)living;
         float previousLastHurt=state.betterWhips$getLastHurt();
         try{
             living.invulnerableTime=0;
-            return target.hurt(source,amount);
+            return WhipEntityTargeting.hurtContact(target,source,amount);
         }finally{
             living.invulnerableTime=previousFrames;
             state.betterWhips$setLastHurt(previousLastHurt);

@@ -21,7 +21,6 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
-/** Dedicated profession egg without replacing vanilla's villager spawn-egg registry. */
 public final class WhipmasterSpawnEgg extends Item {
     public WhipmasterSpawnEgg(Properties properties){super(properties);}
 

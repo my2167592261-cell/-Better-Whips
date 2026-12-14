@@ -5,7 +5,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.betterwhips.BetterWhipsMod;
 import net.minecraft.client.model.geom.EntityModelSet;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.ItemRenderer;
@@ -14,7 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
-public final class SpineWhipItemRenderer extends BlockEntityWithoutLevelRenderer {
+public final class SpineWhipItemRenderer extends WhipItemRendererBase {
     private static final ResourceLocation TEXTURE = new ResourceLocation(
             BetterWhipsMod.MOD_ID, "textures/item/spine_whip.png");
     private static final RenderType RENDER_TYPE = RenderType.entityCutout(TEXTURE);
@@ -25,7 +24,7 @@ public final class SpineWhipItemRenderer extends BlockEntityWithoutLevelRenderer
     }
 
     @Override
-    public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack poseStack,
+    protected void renderWhip(ItemStack stack, ItemDisplayContext context, PoseStack poseStack,
                              MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         boolean held = context.firstPerson()
                 || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND

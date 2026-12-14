@@ -20,13 +20,9 @@ import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryStack;
 
-/** Render original procedural effects once, after the world shader pipeline has
- * finalized, before GameRenderer clears world depth for the vanilla hand pass.
- * The two ordinary AFTER_PARTICLES writers skip this frame when shaders are on.
- */
 public final class PossessionLatePass {
     private record Frame(ClientLevel level, long tick, PoseStack pose, Matrix4f projection,
-                         Matrix4f modelView, VertexSorting sorting, Camera camera, float partial) { }
+                         Matrix4f modelView, VertexSorting sorting, Camera camera, float partial, RenderLevelStageEvent relay, boolean possession) { }
     private static Frame pending;
 
     private PossessionLatePass() { }
@@ -35,21 +31,28 @@ public final class PossessionLatePass {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ShaderCompat.isIrisShadowPass()) return;
         pending = null;
         Minecraft mc = Minecraft.getInstance();
-        if (!ShaderCompat.isShaderPackInUse() || mc.level == null
-                || (!PossessionWhipHitEffects.hasActiveEffects() && !PossessionOmenVisuals.hasActiveEffects())) return;
+        if (!ShaderCompat.isShaderPackInUse() || mc.level == null) return;
+        boolean possession=PossessionWhipHitEffects.hasActiveEffects()||PossessionOmenVisuals.hasActiveEffects();
+        boolean relay=RelayVisuals.pendingEffects(event.getPartialTick());
+        if(!possession&&!relay)return;
         PoseStack copy = new PoseStack();
         PoseStack.Pose source = WhipWorldRenderSpace.pose(event).last();
         copy.last().pose().set(source.pose()); copy.last().normal().set(source.normal());
+
+        RenderLevelStageEvent snapshot=relay?new RenderLevelStageEvent(event.getStage(),
+                event.getLevelRenderer(),copy,new Matrix4f(event.getProjectionMatrix()),event.getRenderTick(),
+                event.getPartialTick(),event.getCamera(),event.getFrustum()):null;
         pending = new Frame(mc.level, mc.level.getGameTime(), copy, new Matrix4f(event.getProjectionMatrix()),
                 new Matrix4f(RenderSystem.getModelViewMatrix()), RenderSystem.getVertexSorting(),
-                event.getCamera(), event.getPartialTick());
+                event.getCamera(), event.getPartialTick(),snapshot,possession);
     }
 
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) { pending = null; }
 
     public static void renderAfterWorld() {
+        RelayHands.finishWorld();
         Frame frame = pending;
-        pending = null; // Consume before rendering: repeated hooks cannot stack the same frame.
+        pending = null;
         if (frame == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (!ShaderCompat.isShaderPackInUse() || ShaderCompat.isIrisShadowPass()
@@ -61,14 +64,18 @@ public final class PossessionLatePass {
             RenderSystem.getModelViewStack().pushPose(); state.pushed = true;
             RenderSystem.getModelViewStack().last().pose().set(frame.modelView);
             RenderSystem.applyModelViewMatrix(); RenderSystem.setShaderColor(1, 1, 1, 1);
-            PossessionWhipHitEffects.render(frame.pose, frame.camera, frame.partial);
-            PossessionOmenVisuals.render(frame.pose, frame.camera, frame.partial);
+            if(frame.relay!=null){
+                RenderSystem.colorMask(true,true,true,true);
+                RelayRedLight.drawLight(frame.relay);
+                RelayVisuals.drawEffects(frame.relay);
+            }
+            if(frame.possession){
+                PossessionWhipHitEffects.render(frame.pose, frame.camera, frame.partial);
+                PossessionOmenVisuals.render(frame.pose, frame.camera, frame.partial);
+            }
         }
     }
 
-    /** Restore the caller's state even if a resource-pack shader throws. No
-     * world color/depth clear, texture readback, or world-pipeline mutation.
-     */
     private static final class RenderState implements AutoCloseable {
         final Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
         final VertexSorting sorting = RenderSystem.getVertexSorting();

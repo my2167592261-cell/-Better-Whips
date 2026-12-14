@@ -8,8 +8,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Common/server-side movement guard: brain, navigation and MoveControl run
- * inside serverAiStep, so guarding only the Forge living tick is insufficient. */
 @Mixin(Mob.class)
 public abstract class MobWhipmasterMovementMixin {
     @Inject(method="serverAiStep",at=@At("HEAD"),require=1)

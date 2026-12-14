@@ -698,7 +698,6 @@ public final class DestructionWhipPhysics {
         return Mth.clamp((int)Math.round(intensity * REDSTONE_YELLOW_MAX_ALPHA), 0, 255);
     }
 
-    // Only called inside the shadow dispatcher scope. Do not initialize or mutate STATES.
     static void renderShadow(PoseStack stack, RenderContext context, MultiBufferSource buffers) {
         if (!(context.holder instanceof Player player)||!holdsWhip(player,context.arm))return;
         HumanoidArm arm=context.arm;
@@ -800,7 +799,6 @@ public final class DestructionWhipPhysics {
             return;
         }
         float partialTick = minecraft.getFrameTime();
-
 
         if (state.coilProgress >= 0.999F) {
             if (spectral) {
@@ -905,7 +903,6 @@ public final class DestructionWhipPhysics {
             return;
         }
         float partialTick = minecraft.getFrameTime();
-
 
         if (state.coilProgress >= 0.999F) {
             if (spectralScale) {
@@ -2094,7 +2091,7 @@ public final class DestructionWhipPhysics {
             Vec3 beforeTip = end.subtract(direction.scale(DestructionWhipGeometry.REST_LENGTHS[SEGMENTS-1]));
             Vec3 chord=beforeTip.subtract(root);
             double distance=chord.length();
-            // A bowed rope with an aligned final section, not a collision-reflected combat lash.
+
             Vec3 forward=distance>1e-7?chord.scale(1/distance):direction;
             Vec3 side=new Vec3(0,-1,0).subtract(forward.scale(forward.dot(new Vec3(0,-1,0))));
             if(side.lengthSqr()<1e-5)side=new Vec3(1,0,0).subtract(forward.scale(forward.x));

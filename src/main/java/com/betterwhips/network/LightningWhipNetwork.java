@@ -32,11 +32,11 @@ public final class LightningWhipNetwork {
     public static void register() {
         PayloadRegistrar registrar = ForgePacketBridge.registrar();
         registrar.playToServer(PrecisionAttackPayload.TYPE, PrecisionAttackPayload.STREAM_CODEC, LightningWhipNetwork::handlePrecisionAttack);
-        registrar.playToClient(WhipShockwavePayload.TYPE, WhipShockwavePayload.STREAM_CODEC, LightningWhipClientNetwork::handleShockwave);
-        registrar.playToClient(AttackSpeedStacksPayload.TYPE, AttackSpeedStacksPayload.STREAM_CODEC, LightningWhipClientNetwork::handleAttackSpeedStacks);
-        registrar.playToClient(HitGlowBurstPayload.TYPE, HitGlowBurstPayload.STREAM_CODEC, LightningWhipClientNetwork::handleHitGlowBurst);
-        registrar.playToClient(ChainHitPayload.TYPE, ChainHitPayload.STREAM_CODEC, LightningWhipClientNetwork::handleChainHit);
-        registrar.playToClient(DirectWrapPayload.TYPE, DirectWrapPayload.STREAM_CODEC, LightningWhipClientNetwork::handleDirectWrap);
+        registrar.playToClient(WhipShockwavePayload.TYPE, WhipShockwavePayload.STREAM_CODEC, () -> LightningWhipClientNetwork::handleShockwave);
+        registrar.playToClient(AttackSpeedStacksPayload.TYPE, AttackSpeedStacksPayload.STREAM_CODEC, () -> LightningWhipClientNetwork::handleAttackSpeedStacks);
+        registrar.playToClient(HitGlowBurstPayload.TYPE, HitGlowBurstPayload.STREAM_CODEC, () -> LightningWhipClientNetwork::handleHitGlowBurst);
+        registrar.playToClient(ChainHitPayload.TYPE, ChainHitPayload.STREAM_CODEC, () -> LightningWhipClientNetwork::handleChainHit);
+        registrar.playToClient(DirectWrapPayload.TYPE, DirectWrapPayload.STREAM_CODEC, () -> LightningWhipClientNetwork::handleDirectWrap);
     }
 
     public static void sendPrecisionAttack() {

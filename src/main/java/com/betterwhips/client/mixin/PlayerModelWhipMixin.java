@@ -43,6 +43,7 @@ public abstract class PlayerModelWhipMixin {
         Player player = (Player)living;
         PlayerModel model = (PlayerModel)((Object)this);
         float partialTick = Mth.clamp(ageInTicks - (float)living.tickCount, 0.0f, 1.0f);
+        if(com.betterwhips.relay.RelayItem.held(player)){com.betterwhips.client.RelayHands.arms(player,model,partialTick);return;}
         PlayerModelWhipMixin.applyArm(player, HumanoidArm.RIGHT, model.rightArm, model.rightSleeve, partialTick);
         PlayerModelWhipMixin.applyArm(player, HumanoidArm.LEFT, model.leftArm, model.leftSleeve, partialTick);
     }

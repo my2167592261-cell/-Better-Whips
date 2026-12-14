@@ -82,7 +82,7 @@ public final class DestructionMiningClient {
         }
     }
     private static void drawVertex(PoseStack.Pose pose,VertexConsumer c,Vec3 p,Vec3 dir,double phase,AABB box){
-        // The same travelling red/orange energy front is continuous across connected edges.
+
         double coordinate=(p.x-box.minX)+(p.y-box.minY)+(p.z-box.minZ);
         double f=coordinate-phase; f-=Math.floor(f);
         double w=Math.max(0,1-Math.min(f,1-f)/.22);

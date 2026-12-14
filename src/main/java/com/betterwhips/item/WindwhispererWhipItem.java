@@ -28,7 +28,6 @@ public final class WindwhispererWhipItem extends WhipItem {
     public static final int RIGHT_CHARGE_TICKS = 20 * 3;
     private static final int ENCHANTMENT_VALUE = 12;
 
-
     public WindwhispererWhipItem(Properties properties) { super(properties); }
 
     @Override
@@ -88,6 +87,6 @@ public final class WindwhispererWhipItem extends WhipItem {
 
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        com.betterwhips.client.WhipClientExtensions.windwhispererWhip(consumer);
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) com.betterwhips.client.WhipClientExtensions.windwhispererWhip(consumer);
     }
 }

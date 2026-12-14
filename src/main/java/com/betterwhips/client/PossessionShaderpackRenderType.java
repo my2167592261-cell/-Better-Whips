@@ -5,7 +5,6 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderType;
 
-/** Iris/Oculus/OptiFine can supply their normal unlit color program here. */
 final class PossessionShaderpackRenderType extends RenderType {
     static final RenderType COLOR = create("better_whips_possession_shaderpack_color",
             DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 65536, false, false,

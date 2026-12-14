@@ -118,9 +118,6 @@ public final class TerrariaWhipGeometryAnchor {
 
     public record DarkRenderPose(Vec3[] points, Vec3 palm, Vec3 forward) {}
 
-    /** Render-only preparation: reuse the local curve for the handle and palm.
-     * Collision sampling keeps its existing world-space path. At the first and
-     * last frame, retain darkForward's original clamped-time handle direction. */
     public static DarkRenderPose sampleDarkRenderPose(TerrariaWhipMotion.Attack motion,
                                                       double terrariaTick, LivingEntity holder,
                                                       InteractionHand hand, float partial) {

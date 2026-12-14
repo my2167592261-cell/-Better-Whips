@@ -37,8 +37,6 @@ public final class WhipHandUtil {
     private static final Map<Player, Long> OFFHAND_LAST_ATTACK_TICK =
             Collections.synchronizedMap(new WeakHashMap<>());
 
-    // Integrated server and client entities can compare equal by numeric entity id.
-    // Never share a cooldown map between logical sides.
     private static final Map<Player, Long> CLIENT_MAINHAND_LAST_ATTACK_TICK =
             Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Player, Long> CLIENT_OFFHAND_LAST_ATTACK_TICK =
@@ -59,6 +57,7 @@ public final class WhipHandUtil {
         }
         Item item = stack.getItem();
         return item instanceof CastlevaniaWhipItem
+                || item instanceof com.betterwhips.relay.RelayItem
                 || item instanceof com.betterwhips.terraria.TerrariaWhipItem
                 || item == ModItems.LEATHER_WHIP.get()
                 || item == ModItems.LIGHTNING_WHIP.get()
@@ -83,6 +82,8 @@ public final class WhipHandUtil {
     }
 
     public static InteractionHand usableHand(Player player, Item whip) {
+        if (whip instanceof com.betterwhips.relay.RelayItem) return com.betterwhips.relay.RelayItem.held(player) ? InteractionHand.MAIN_HAND : null;
+        if (com.betterwhips.relay.RelayItem.held(player)) return null;
         if (player == null || whip == null || whip == ModItems.ROYAL_SLIME_WHIP.get() || hasWhipInBothHands(player)) {
             return null;
         }

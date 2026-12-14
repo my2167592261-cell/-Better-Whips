@@ -20,8 +20,7 @@ public abstract class GameRendererWhipDepthMixin {
             require = 0
     )
     private int betterWhips$preserveWorldDepthForWhipHand(int mask) {
-        // Change only the mask. Veil and other renderers must still receive
-        // their redirected clear call to bind and finish first-person targets.
+
         return WhipFirstPersonDepthBuffer.prepareClearMask(mask);
     }
 

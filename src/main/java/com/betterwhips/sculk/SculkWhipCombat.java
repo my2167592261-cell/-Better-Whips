@@ -8,6 +8,7 @@ import com.betterwhips.item.WhipEnchantmentCompat;
 import com.betterwhips.registry.ModItems;
 import com.betterwhips.registry.ModSounds;
 import com.betterwhips.network.ForgePacketBridge;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -19,6 +20,7 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.gameevent.*;
+import net.minecraft.world.level.gameevent.vibrations.VibrationSystem;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.ClipContext;
@@ -47,19 +49,18 @@ public final class SculkWhipCombat {
         if(!valid(p)||hand(p)!=hand)return;
         State s=state(p,hand);long t=s.level.getGameTime();
         if(!SculkWhipDamage.canUse(p.experienceLevel))return;
-        // Server is the only authority for starting an attack. A packet arriving a
-        // little early is buffered, not turned into a client-only phantom swing.
+
         if(s.ready(t))s.start(t,seed);
         else if(!s.queued){s.queued=true;s.queuedSeed=seed;s.queueExpires=t+Math.max(40,WhipHandUtil.attackPeriodTicks(p,ModItems.SCULK_WHIP.get(),1)+5);}
     }
-    /** All world sound events, irrespective of namespace or sound category. */
+
     public static void onWorldSound(PlayLevelSoundEvent event){
         if(emittingFeedback||event.isCanceled()||!(event.getLevel() instanceof ServerLevel level)||event.getSound()==null||event.getNewVolume()<=0)return;
         Vec3 at;Entity source=null;
         if(event instanceof PlayLevelSoundEvent.AtEntity e){source=e.getEntity();at=source.position();}
         else if(event instanceof PlayLevelSoundEvent.AtPosition e){at=e.getPosition();source=SculkWhipSoundOrigin.current();}
         else return;
-        for(State s:STATES.values())if(s.level==level&&valid(s.player)&&hand(s.player)==s.hand&&SculkWhipSoundOrigin.isExternal(s.player,source)&&s.sourcePosition().distanceToSqr(at)<=64)s.activate(source);
+        for(State s:STATES.values())if(s.level==level&&valid(s.player)&&hand(s.player)==s.hand&&SculkWhipSoundOrigin.isExternal(s.player,source)&&s.sourcePosition().distanceToSqr(at)<=64)s.queueSound(source,at);
     }
     public static void socket(ServerPlayer p,InteractionHand h,Vec3 offset,Vec3 axis){
         if(valid(p)&&hand(p)==h)state(p,h).motion.captureSocket(offset,axis,p.serverLevel().getGameTime());
@@ -75,13 +76,48 @@ public final class SculkWhipCombat {
         }
         var it=STATES.entrySet().iterator();while(it.hasNext()){var e=it.next();if(!live.contains(e.getKey())){e.getValue().remove();it.remove();}}
     }
-    public static void onStop(ServerStoppedEvent event){STATES.clear();}
-    private static final class State {
+    public static void onStop(ServerStoppedEvent event){for(State s:STATES.values())s.remove();STATES.clear();}
+    private static final class State implements VibrationSystem {
         final ServerPlayer player;final ServerLevel level;final InteractionHand hand;ItemStack stack;final int slot;final SculkWhipMotion motion;final SculkWhipSolver solver;
+        final VibrationSystem.Data data=new VibrationSystem.Data();
+        final VibrationSystem.User user;
+        final DynamicGameEventListener<VibrationSystem.Listener> listener;
+        long soundDue=NEVER, soundQueued=NEVER, nativeCandidate=NEVER;
+        Entity pendingSoundSource, nativeSource;
+        Vec3 pendingSoundPosition, nativePosition;
         final Set<UUID> hit=new HashSet<>();int attackLevel;boolean queued;double xpDamageTotal;int xpCharged;long pulse=NEVER,soundedAttack=NEVER,queuedSeed,queueExpires;
         State(ServerPlayer p,InteractionHand h){
             player=p;level=p.serverLevel();hand=h;stack=p.getItemInHand(h);slot=p.getInventory().selected;motion=new SculkWhipMotion(p,h);solver=motion.solver;
+
+            user=new VibrationSystem.User(){
+                final PositionSource position=new EntityPositionSource(player,player.getEyeHeight()-.35f);
+                @Override public int getListenerRadius(){return 8;}
+                @Override public PositionSource getPositionSource(){return position;}
+                @Override public boolean requiresAdjacentChunksToBeTicking(){return true;}
+                @Override public boolean canTriggerAvoidVibration(){return true;}
+                @Override public boolean canReceiveVibration(ServerLevel l,BlockPos pos,GameEvent event,GameEvent.Context context){
+                    if(!listening(l)||event==GameEvent.SCULK_SENSOR_TENDRILS_CLICKING
+                            ||VibrationSystem.getGameEventFrequency(event)<=0
+                            ||!SculkWhipSoundOrigin.isExternal(player,context.sourceEntity()))return false;
+                    nativeCandidate=l.getGameTime();nativeSource=context.sourceEntity();
+                    nativePosition=Vec3.atCenterOf(pos);
+                    return true;
+                }
+                @Override public void onReceiveVibration(ServerLevel l,BlockPos pos,GameEvent event,Entity source,Entity owner,float distance){
+
+                    if(listening(l)&&SculkWhipSoundOrigin.isExternal(player,source))
+                        activate(source!=null?source:owner);
+                }
+            };
+            listener=new DynamicGameEventListener<>(new VibrationSystem.Listener(this));
+            listener.add(level);
         }
+        private boolean listening(ServerLevel l){
+            return l==level&&player.serverLevel()==level&&valid(player)&&SculkWhipCombat.hand(player)==hand
+                    &&player.getItemInHand(hand)==stack;
+        }
+        @Override public VibrationSystem.Data getVibrationData(){return data;}
+        @Override public VibrationSystem.User getVibrationUser(){return user;}
         boolean ready(long now){
             int period=WhipHandUtil.attackPeriodTicks(player,ModItems.SCULK_WHIP.get(),1);
             return now-motion.attack>=Math.max(period,(int)Math.ceil(motion.duration()))&&WhipHandUtil.attackReady(player,hand);
@@ -95,34 +131,50 @@ public final class SculkWhipCombat {
             WhipHandUtil.consumeAttackCooldown(player,hand,WhipHandUtil.attackPeriodTicks(player,ModItems.SCULK_WHIP.get(),1));
             if(!motion.thrust)player.swing(hand,true);
         }
-        void remove(){queued=false;}
+        void remove(){queued=false;listener.remove(level);}
         Vec3 sourcePosition(){return player.getEyePosition().add(0,-.35,0);}
+        void queueSound(Entity source,Vec3 at){
+            long now=level.getGameTime();
+            if(now-pulse<ACTIVE+COOLDOWN||soundDue!=NEVER)return;
+            pendingSoundSource=source;pendingSoundPosition=at;soundQueued=now;soundDue=now+1;
+        }
+        void clearSound(){soundDue=NEVER;soundQueued=NEVER;pendingSoundSource=null;pendingSoundPosition=null;}
+        void tickSound(long now){
+            if(soundDue==NEVER)return;
+            if(now-pulse<ACTIVE+COOLDOWN){clearSound();return;}
+
+            if(Math.abs(nativeCandidate-soundQueued)<=1&&nativePosition!=null&&pendingSoundPosition!=null
+                    &&Objects.equals(nativeSource,pendingSoundSource)&&nativePosition.distanceToSqr(pendingSoundPosition)<=4){
+                soundDue=Math.max(soundDue,soundQueued+10);
+            }
+            if(now>=soundDue){Entity source=pendingSoundSource;clearSound();activate(source);}
+        }
         void activate(Entity source){
             long now=level.getGameTime();if(now-pulse<ACTIVE+COOLDOWN)return;
-            pulse=now;Vec3 at=sourcePosition();
-            // Preserve attribution where the world sound exposes an emitting entity.
+            pulse=now;clearSound();Vec3 at=sourcePosition();
+
             level.gameEvent(GameEvent.SCULK_SENSOR_TENDRILS_CLICKING,at,GameEvent.Context.of(source));
             feedback(at,SoundEvents.SCULK_CLICKING);
         }
         void feedback(Vec3 at,net.minecraft.sounds.SoundEvent sound){
-            // Only suppress the feedback generated by this weapon, not real sculk sensor sounds.
+
             boolean previous=emittingFeedback;emittingFeedback=true;
             try{level.playSound(null,at.x,at.y,at.z,sound,SoundSource.BLOCKS,1f,.8f+level.random.nextFloat()*.2f);}
             finally{emittingFeedback=previous;}
         }
         void tick(){
-            long now=level.getGameTime();
+            long now=level.getGameTime();listener.move(level);VibrationSystem.Ticker.tick(level,data,user);tickSound(now);
             if(queued){if(now>queueExpires||!SculkWhipDamage.canUse(player.experienceLevel))queued=false;else if(ready(now))start(now,queuedSeed);}
             if(now-pulse==ACTIVE)feedback(sourcePosition(),SoundEvents.SCULK_CLICKING_STOP);
             if(!motion.thrust&&motion.attack!=NEVER&&soundedAttack!=motion.attack&&now-motion.attack>=motion.windup&&now-motion.attack<=motion.windup+SculkWhipMotion.STROKE){
                 soundedAttack=motion.attack;SculkWhipSoundOrigin.withSource(player,()->level.playSound(null,player.getX(),player.getY(),player.getZ(),ModSounds.SCULK_WHIP_SWING.get(),SoundSource.PLAYERS,1f,1f));
             }
             boolean attacking=now-motion.attack<=motion.hitDuration()&&now>=motion.attack;
-            // Query candidates once per tick rather than 44 times per substep.
+
             List<Entity> candidates=attacking?WhipEntityTargeting.query(level,player,player.getBoundingBox().inflate(14)):List.of();
             motion.tick(player,hand,now,candidates.isEmpty()?null:old->damage(old,candidates));
             var packet=new SculkWhipNetwork.Snapshot(player.getId(),hand,now,pulse,motion.attack,motion.muscleSeed,(float)solver.length,motion.open,motion.sign,(float)motion.windup,motion.thrust,motion.thrustBlocked,motion.aim,solver.points.clone());
-            // All clients start from the acknowledged server attack; snapshots also drive remote rendering.
+
             for(ServerPlayer p:level.players())if(p==player||p.distanceToSqr(player)<64*64)ForgePacketBridge.sendToPlayer(p,packet);
         }
         record Strike(Entity target,Vec3 contact,Vec3 traceStart,double score,double speed){}
@@ -156,28 +208,25 @@ public final class SculkWhipCombat {
                 float maxHealth=living==null?0:living.getMaxHealth();
                 var source=player.damageSources().playerAttack(player);
                 var sonicSource=player.damageSources().sonicBoom(player);
-                // One Forge attack event and one hit per logical entity per swing.
-                // Both damage types remain separate; the sonic bonus is not an enchantment
-                // or critical-hit multiplier, and cannot bypass unrelated invulnerability.
+
                 float finalDamage=living!=null
                         ?WhipEnchantmentCompat.modifyDamage(level,stack,living,source,amount)
                         :WhipEnchantmentCompat.physicalDamage(player,stack,amount);
                 boolean[] meleeLanded={false};
                 boolean damaged=WhipAttackCompat.hurt(player,e,stack,finalDamage,physical->{
                     int framesBefore=living==null?0:living.invulnerableTime;
-                    meleeLanded[0]=e.hurt(source,physical);
+                    meleeLanded[0]=WhipEntityTargeting.hurtContact(e,source,physical);
                     if(sonic<=0||!e.isAlive()||(living!=null&&!living.isAlive()))return meleeLanded[0];
                     int framesAfterMelee=living==null?0:living.invulnerableTime;
                     Vec3 motionAfterMelee=living==null?Vec3.ZERO:living.getDeltaMovement();
-                    // Clear only the immunity created by this melee hit, so the bonus
-                    // can be applied in full instead of the vanilla damage difference.
+
                     boolean ownFrames=living!=null&&(meleeLanded[0]||framesAfterMelee>framesBefore);
                     if(ownFrames)living.invulnerableTime=0;
                     boolean sonicLanded;
-                    try { sonicLanded=e.hurt(sonicSource,sonic); }
+                    try { sonicLanded=WhipEntityTargeting.hurtContact(e,sonicSource,sonic); }
                     finally {
                         if(ownFrames)living.invulnerableTime=Math.max(framesAfterMelee,living.invulnerableTime);
-                        // Do not add a second automatic hurt knockback for the same contact.
+
                         if(living!=null&&meleeLanded[0])living.setDeltaMovement(motionAfterMelee);
                     }
                     return meleeLanded[0]||sonicLanded;

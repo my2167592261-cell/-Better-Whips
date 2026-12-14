@@ -11,16 +11,13 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Passive world-space head stabilizer shared by the render and combat simulations.
- * This class never attacks, moves an entity, or independently rotates the skull. */
 public final class WitherIdlePose {
     public static final int DELAY_TICKS = 40;
     private static final double RANGE = 40.0;
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private LivingEntity target;
     private long nextSearch = Long.MIN_VALUE;
-    // Only the skull endpoint and a short articulated neck have positional goals.
-    // The remaining links are simulated by the existing Verlet chain.
+
     private Vec3 facing = Vec3.ZERO;
     private Vec3 anchor;
     private Vec3 gaze = Vec3.ZERO;
@@ -70,8 +67,7 @@ public final class WitherIdlePose {
         return a.scale(Math.cos(maxAngle)).add(tangent.normalize().scale(Math.sin(maxAngle))).normalize();
     }
     private static boolean eligible(Player owner, LivingEntity e) {
-        // Vanilla Wither primary target: attackable, living, non-undead entities.
-        // Use the mod's universal ownership/team filter in addition to vanilla exclusions.
+
         return e != owner && e.isAlive() && !e.isRemoved() && !e.isSpectator()
                 && e.isAttackable() && e.getMobType() != MobType.UNDEAD
                 && (!(e instanceof Player p) || !p.isCreative())
@@ -127,7 +123,7 @@ public final class WitherIdlePose {
         double wantedReach=target==null ? 2.8 : clamp(d-.9, .8, 5.9);
         reach+=(wantedReach-reach)*.15;
         double total=50*linkLength;
-        // Always retain slack for broad body bends, never stretch to maximum reach.
+
         double maxReach=total*(.73+.08*(1-near));
         double height=Math.max(owner.getEyePosition().y+1.55,
                 target==null ? owner.getEyePosition().y+1.75 : target.getBoundingBox().maxY+1.1);
@@ -136,8 +132,7 @@ public final class WitherIdlePose {
         Vec3 right=new Vec3(-facing.z,0,facing.x);
         Vec3 offset=facing.scale(Math.min(reach,horizontalBudget)).add(right.scale(side*(target==null?.95:.22+near*.38))).add(0,rise,0);
         Vec3 goal=root.add(limit(offset,maxReach));
-        // World-space lock: hand bob, small steps and rotation do not translate
-        // the anchor. Reposition only outside a comfortable dead band.
+
         boolean teleported=previousRoot!=null && root.subtract(previousRoot).lengthSqr()>9;
         if(anchor==null || teleported) {
             anchor=teleported ? goal : root.add(limit(head.subtract(root),maxReach));
@@ -149,17 +144,16 @@ public final class WitherIdlePose {
         previousRoot=root;
         previousGoal=goal;
         double dead=target==null?.58:.38;
-        // Follow intentional target motion but reject small changes in owner pose.
+
         Vec3 error=deadZone(goal.subtract(anchor),dead);
         Vec3 move=limit(error.scale(.24),.32);
         anchor=anchor.add(move);
-        // Hard reach safety is the sole immediate positional correction to the
-        // virtual anchor; the actual chain is still guided by bounded forces.
+
         anchor=root.add(limit(anchor.subtract(root),maxReach));
         double minY=root.y+Math.min(rise,maxReach*.83)-.35;
         if(anchor.y<minY) anchor=anchor.add(0,Math.min(.28,minY-anchor.y),0);
         anchor=root.add(limit(anchor.subtract(root),maxReach));
-        // Use the actual endpoint as the gaze origin, not the hand or a fixed S.
+
         Vec3 desired=forward;
         if(target!=null) {
             Vec3 to=target.getEyePosition().subtract(head);
@@ -168,12 +162,10 @@ public final class WitherIdlePose {
             desired=h.scale(Math.cos(pitch)).add(0,Math.sin(pitch),0);
         }
         gaze=turn(gaze,desired,.18);
-        // Continuous, non-repeating low-frequency changes seed free body motion.
+
         phase+=.034+.013*(1-near)+Math.min(.035,goal.subtract(oldGoal).length()*.09);
     }
 
-    /** Apply bounded velocity control after Verlet prediction. No body reference
-     * curve, no point resets, and no independent rotation of the skull. */
     public void guide(Vec3[] points, Vec3[] previous, Vec3 root, Player owner,
                       double strength, double dt) {
         if(anchor==null || strength<=0 || dt<=0) return;
@@ -184,9 +176,7 @@ public final class WitherIdlePose {
         Vec3 lateral=horizontal(new Vec3(-axis.z,0,axis.x),new Vec3(-facing.z,0,facing.x));
         Vec3 lift=axis.lengthSqr()>1e-8 ? UP.subtract(axis.scale(UP.dot(axis))).normalize() : UP;
         AABB body=owner.getBoundingBox().inflate(.14);
-        // A weak distributed *force*, not a prescribed shape. Seed broad S bends
-        // under compression, with variable plane and phase, without pinning links.
-        // Hand motion, collisions and inertia remain the dominant body motion.
+
         int neck= Math.min(9,tip-2);
         int neckStart=tip-neck;
         for(int i=1;i<neckStart;i++) {
@@ -200,20 +190,17 @@ public final class WitherIdlePose {
             points[i]=points[i].add(v.scale(Math.expm1(-.65*dt*strength)))
                     .add(force.scale(dt*dt*strength));
         }
-        // Stabilize the head with a damped, speed-limited velocity servo.
-        // The world-space anchor does not follow substep root translation.
+
         Vec3 tipGoal=root.add(limit(anchor.subtract(root),50*linkLength*(.73+.08*(1-near))));
         servo(points,previous,tip,tipGoal,18,25,6.0,65,strength,dt);
-        // The head mesh is rigidly attached to the final bone. Shape a short
-        // neck backwards from the *actual* tip to set the final tangent.
-        // Relative goals move with the actual tip, avoiding an artificial rod.
+
         Vec3 bodyDirection=points[neckStart].subtract(points[Math.max(0,neckStart-4)]);
         bodyDirection=bodyDirection.lengthSqr()>1e-8?bodyDirection.normalize():axis;
         Vec3 neckGoal=points[tip];
         Vec3 tangent=gaze;
         for(int j=1;j<=neck;j++) {
             int i=tip-j;
-            // Keep the last two links aligned; progressively release the base.
+
             double w=smooth((j-2.0)/(neck-1.0));
             Vec3 desired=turn(gaze,bodyDirection,Math.PI*w);
             tangent=turn(tangent,desired,.42);
@@ -222,7 +209,7 @@ public final class WitherIdlePose {
             double control=(1-w)*(1-w);
             servo(points,previous,i,neckGoal,15,20,5.0,52,strength*control,dt);
         }
-        // Apply owner avoidance as a local correction.
+
         for(int i=6;i<=tip;i++) if(body.contains(points[i])) {
             Vec3 p=points[i];
             double dx0=p.x-body.minX,dx1=body.maxX-p.x,dz0=p.z-body.minZ,dz1=body.maxZ-p.z;
@@ -240,8 +227,7 @@ public final class WitherIdlePose {
         Vec3 velocity=points[i].subtract(previous[i]).scale(1/dt);
         Vec3 desired=limit(goal.subtract(points[i]).scale(gain),maxSpeed);
         Vec3 change=limit(desired.subtract(velocity).scale(1-Math.exp(-damping*dt*strength)),maxAccel*dt*strength);
-        // Prediction already applied velocity. Correct that same displacement,
-        // without applying a second velocity step or overwriting history.
+
         points[i]=points[i].add(change.scale(dt));
     }
 }

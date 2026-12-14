@@ -34,18 +34,16 @@ final class TerrariaWhipGeometry {
     private static final float DARK_CORD_RADIUS=0.025F;
     private static final RenderType DARK_RENDER=RenderType.entityCutoutNoCull(new ResourceLocation("better_whips","textures/item/dark_harvest.png"));
     private static final RenderType POSSESSION_RENDER=RenderType.entityCutoutNoCull(new ResourceLocation("better_whips","textures/item/possession.png"));
-    // A texture-mask pass lights up cyan areas only, without brightening
-    // the dark handle or modifying the ordinary daylight shading.
+
     private static final RenderType POSSESSION_EMISSIVE_RENDER=CrystalSpectralRenderType.createShell(
             "better_whips_possession_emissive_color_only",
             new ResourceLocation("better_whips","textures/item/possession_emissive.png"));
     private static final int EMISSIVE_LIGHT=0x00F000F0;
-    // Entity translucent writes depth even at almost-zero alpha and can punch holes in
-    // particles, entities and later passes. Render only color for first-person Possession.
+
     private static final RenderType POSSESSION_FIRST_PERSON_RENDER=CrystalSpectralRenderType.createShell(
             "better_whips_possession_first_person_color_only",
             new ResourceLocation("better_whips","textures/item/possession.png"));
-    // If visually invisible, omit geometry completely (not even a depth-tested draw).
+
     private static final int POSSESSION_SKIP_ALPHA=25;
     private static final RenderType DARK_CORD_RENDER=RenderType.entityCutoutNoCull(new ResourceLocation("better_whips","textures/entity/dark_harvest_cord.png"));
     private static final Pattern DARK_SEGMENT=Pattern.compile("whip_segment_(\\d{2})");
@@ -62,8 +60,7 @@ final class TerrariaWhipGeometry {
     private final List<MeshPart> darkTip;
     private final List<List<List<MeshPart>>> possessionSegments;
     private final List<List<MeshPart>> possessionTips;
-    // Render-thread scratch storage. Both passes consume it immediately before
-    // the next lash replaces it; no per-frame vertex arrays are allocated.
+
     private final LashBuffer possessionBuffer;
 
     private TerrariaWhipGeometry(List<MeshPart> darkHandle,List<List<MeshPart>> darkSegments,
@@ -89,7 +86,6 @@ final class TerrariaWhipGeometry {
     static RenderType mainType(TerrariaWhipMotion.Kind kind){
         return kind==TerrariaWhipMotion.Kind.DARK_HARVEST?DARK_RENDER:POSSESSION_RENDER;
     }
-
 
     static RenderType firstPersonPossessionType(){return POSSESSION_FIRST_PERSON_RENDER;}
     static RenderType possessionEmissiveType(){return POSSESSION_EMISSIVE_RENDER;}
@@ -152,16 +148,13 @@ final class TerrariaWhipGeometry {
         Vec3[] modelPoints=resampleByArc(points,count);
         preparePossession(v,segments,count,modelPoints,planeNormal,stack,camera,
                 firstPersonCamera,viewDirection);
-        // Two complete passes are important for MultiBufferSource.BufferSource:
-        // switching RenderType while retaining a previously returned VertexConsumer
-        // can flush/reuse the same backing BufferBuilder.
+
         if(possessionBuffer.isEmpty())return;
         RenderType base=firstPersonCamera==null?POSSESSION_RENDER:POSSESSION_FIRST_PERSON_RENDER;
         possessionBuffer.render(source.getBuffer(base),light,overlay);
         possessionBuffer.render(source.getBuffer(POSSESSION_EMISSIVE_RENDER),EMISSIVE_LIGHT,overlay);
     }
 
-    // Solid geometry only; do not touch the shared possession vertex cache or glow render type.
     void renderShadowLash(TerrariaWhipMotion.Kind kind,int variant,Vec3[] points,Vec3 aim,PoseStack stack,
                           MultiBufferSource source,Vec3 camera,int light,int overlay){
         if(points==null||points.length<2)return;
@@ -203,8 +196,6 @@ final class TerrariaWhipGeometry {
         }
     }
 
-    // Possession only. Widen the almost-invisible crosshair cone beyond the
-    // original Lightning Whip's 30/45-degree fade without changing that whip.
     private static final double POSSESSION_HIDDEN_ANGLE=Math.toRadians(50.0D);
     private static final double POSSESSION_VISIBLE_ANGLE=Math.toRadians(70.0D);
 
@@ -707,10 +698,6 @@ final class TerrariaWhipGeometry {
     private record Vertex(float x,float y,float z,float u,float v){}
     private record Face(Vertex[] vertices,int texture,float nx,float ny,float nz){}
 
-    /** Camera-relative geometry prepared once and emitted with two light values.
-     * Normals are transformed once per face, positions once per vertex. Keeping
-     * UVs, alpha and face order here also preserves first-person depth behavior
-     * and the existing emissive texture mask exactly. */
     private static final class LashBuffer {
         private static final int STRIDE=9;
         private float[] vertices;
@@ -745,8 +732,7 @@ final class TerrariaWhipGeometry {
 
         void render(VertexConsumer consumer,int light,int overlay){
             for(int i=0;i<size;i+=STRIDE){
-                // The complete-vertex API lets BufferBuilder use its packed
-                // NEW_ENTITY fast path; wrappers retain the standard fallback.
+
                 consumer.vertex(vertices[i],vertices[i+1],vertices[i+2],
                         1.0F,1.0F,1.0F,vertices[i+8]/255.0F,vertices[i+3],vertices[i+4],
                         overlay,light,vertices[i+5],vertices[i+6],vertices[i+7]);

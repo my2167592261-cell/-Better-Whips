@@ -9,7 +9,6 @@ import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Attribute copying is Confluence's shared minion-to-projectile creation path. */
 @Pseudo
 @Mixin(targets = "org.confluence.mod.common.summoner.attachmentEntity.AttachmentEntity", remap = false)
 public abstract class ConfluenceAttachmentSummonMixin implements SummonCarrier {

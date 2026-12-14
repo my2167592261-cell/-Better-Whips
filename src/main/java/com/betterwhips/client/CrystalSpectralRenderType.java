@@ -28,8 +28,6 @@ final class CrystalSpectralRenderType extends RenderType {
                         .createCompositeState(false));
     }
 
-    /** Soft additive light on the main render target; keeps depth testing and
-     * writes only color so late overlays never erase entities or particles. */
     static RenderType createAdditiveGlow(String name, ResourceLocation texture) {
         return create(name, DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS,
                 65536, false, true,

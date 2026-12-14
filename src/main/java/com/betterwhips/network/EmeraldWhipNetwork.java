@@ -33,19 +33,19 @@ public final class EmeraldWhipNetwork {
         registrar.playToClient(
                 WhipShockwavePayload.TYPE,
                 WhipShockwavePayload.STREAM_CODEC,
-                EmeraldWhipClientNetwork::handleShockwave);
+                () -> EmeraldWhipClientNetwork::handleShockwave);
         registrar.playToClient(
                 AttackSpeedStacksPayload.TYPE,
                 AttackSpeedStacksPayload.STREAM_CODEC,
-                EmeraldWhipClientNetwork::handleAttackSpeedStacks);
+                () -> EmeraldWhipClientNetwork::handleAttackSpeedStacks);
         registrar.playToClient(
                 HitGlowBurstPayload.TYPE,
                 HitGlowBurstPayload.STREAM_CODEC,
-                EmeraldWhipClientNetwork::handleHitGlowBurst);
+                () -> EmeraldWhipClientNetwork::handleHitGlowBurst);
         registrar.playToClient(
                 EmeraldProjectilePayload.TYPE,
                 EmeraldProjectilePayload.STREAM_CODEC,
-                EmeraldWhipClientNetwork::handleEmeraldProjectile);
+                () -> EmeraldWhipClientNetwork::handleEmeraldProjectile);
     }
 
     public static void sendPrecisionAttack() {

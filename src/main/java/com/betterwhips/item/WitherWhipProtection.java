@@ -5,7 +5,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 
-/** Multiplicative mitigation: halve the damage remaining after other mitigation. */
 public final class WitherWhipProtection {
     private WitherWhipProtection() {}
 

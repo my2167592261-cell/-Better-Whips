@@ -23,14 +23,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Atlas-batched 3x trail glyphs and six 4x glyphs per serial harvest head. */
 public final class DarkHarvestParticles {
     private static SpriteSet reapingSprites;
     private static final int GROUP_COUNT = 6;
     private static final float TRACKING_QUAD_SIZE = 0.1125F * 1.15F * 4.0F;
     private static final double GROUP_JITTER = 0.04D;
-    // GIF alpha bounds: 20/22 long, at most 16/22 wide. Including jitter,
-    // (5 gaps + visible length) / visible width is approximately 2:1.
+
     private static final double TRACKING_SPACING =
             (2.0D * (TRACKING_QUAD_SIZE * 2.0D * 16.0D / 22.0D + GROUP_JITTER * 2.0D)
                     - TRACKING_QUAD_SIZE * 2.0D * 20.0D / 22.0D) / (GROUP_COUNT - 1);
@@ -72,7 +70,6 @@ public final class DarkHarvestParticles {
                 position.x, position.y, position.z, 0, 0, 0);
     }
 
-    /** A repeated id retargets one head; impacts release its six glyphs. */
     public static void reap(int id, int targetId, Vec3 from, Vec3 to, long seed) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null || reapingSprites == null) return;
@@ -120,7 +117,7 @@ public final class DarkHarvestParticles {
     }
 
     public static void onClientTick(TickEvent.ClientTickEvent event) {
-        // Advance the shared head before ParticleEngine ticks its six followers.
+
         if (event.phase != TickEvent.Phase.START) return;
         Minecraft mc = Minecraft.getInstance();
         if (activeLevel != mc.level) clear(mc.level);
@@ -213,7 +210,7 @@ public final class DarkHarvestParticles {
             super(level, x, y, z);
             this.sprites = sprites;
             this.glyph = glyph;
-            // Multipliers are relative to the previous GIF size, not cumulative.
+
             this.quadSize *= 0.75F * (glyph ? 1.15F : 1.0F) * sizeMultiplier;
             this.lifetime = glyph ? 10 : 10 + random.nextInt(3);
             this.hasPhysics = false;
@@ -265,7 +262,7 @@ public final class DarkHarvestParticles {
                     group.point(index * TRACKING_SPACING).y + offset.y,
                     group.point(index * TRACKING_SPACING).z + offset.z, reapingSprites, true, 4.0F);
             this.group = group; this.index = index; this.offset = offset;
-            // Stable size keeps the six-glyph group's aspect ratio predictable.
+
             quadSize = TRACKING_QUAD_SIZE;
             direction = group.forward(index * TRACKING_SPACING);
             lifetime = DarkHarvestReapMotion.MAX_CHAIN_TICKS + 20;
@@ -280,7 +277,7 @@ public final class DarkHarvestParticles {
                     Vec3 side = forward.cross(Math.abs(forward.y) < 0.9D
                             ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0)).normalize();
                     Vec3 up = side.cross(forward).normalize();
-                    // Three opposing pairs spread across the whole sphere.
+
                     Vec3 axis = switch (index / 2) {
                         case 0 -> forward;
                         case 1 -> side;

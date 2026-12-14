@@ -137,7 +137,6 @@ public final class AmethystWhipCombat {
     private static final Map<UUID, Long> NEXT_PRECISION_TICK = new HashMap<>();
     private static final List<WhipShockwavePulse> ACTIVE_SHOCKWAVES = new ArrayList<>();
 
-
     private static final List<ActiveAmethystShard> ACTIVE_AMETHYST_SHARDS = new ArrayList<>();
     private static final int AMETHYST_SHARD_MAX_LIFE_TICKS = 60;
     private static final double AMETHYST_SHARD_GRAVITY_PER_TICK = 0.04D;
@@ -146,8 +145,6 @@ public final class AmethystWhipCombat {
     private static final double AMETHYST_SHARD_LANDING_RADIUS = 2.0D;
 
     private AmethystWhipCombat() {}
-
-
 
     public static void begin(ServerLevel level, Player player, InteractionHand hand) {
         beginChargedSlam(level, player, hand);
@@ -645,7 +642,6 @@ public final class AmethystWhipCombat {
         boolean matches(ServerLevel level, InteractionHand hand, HumanoidArm arm) {
             return originalLevel == level && this.hand == hand && this.arm == arm;
         }
-
 
         void clearSyncedPrecisionPose() {
             syncedHandleAxis = Vec3.ZERO;
@@ -2074,7 +2070,7 @@ public final class AmethystWhipCombat {
                     pulse.impact.x + currentOuter + 2.0D, level.getMaxBuildHeight(),
                     pulse.impact.z + currentOuter + 2.0D);
             for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, area,
-                    living -> living.isAlive() && !isOwnerFriendly(owner, living))) {
+                    living -> living.isAlive() && !WhipEntityTargeting.fixture(living) && !isOwnerFriendly(owner, living))) {
                 if (pulse.hitEntityIds.contains(victim.getId())) {
                     continue;
                 }
@@ -2407,7 +2403,6 @@ public final class AmethystWhipCombat {
         if (!damaged) {
             return false;
         }
-
 
         float physicalDamageDealt = Math.max(0.0F, beforeDamage
                 - (target.getHealth() + target.getAbsorptionAmount()));

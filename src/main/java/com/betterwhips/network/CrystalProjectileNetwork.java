@@ -15,7 +15,7 @@ public final class CrystalProjectileNetwork {
 
     public static void register() {
         ForgePacketBridge.registrar().playToClient(Impact.TYPE, Impact.CODEC,
-                (payload, context) -> context.enqueueWork(() -> CrystalProjectileVisuals.impact(
+                () -> (payload, context) -> context.enqueueWork(() -> CrystalProjectileVisuals.impact(
                         payload.emerald(), payload.seed(), new Vec3(payload.x(), payload.y(), payload.z()),
                         new Vec3(payload.vx(), payload.vy(), payload.vz()))));
     }

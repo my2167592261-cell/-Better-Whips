@@ -23,6 +23,7 @@ public final class ModCreativeTabs {
         o.accept(ModItems.SCULK_WHIP.get());
         o.accept(ModItems.DEEP_DARK_SOUL.get());
         o.accept((ItemLike)ModItems.GOLDEN_HEAVY_WHIP.get());
+        o.accept(ModItems.CRIMSON_RELAY.get());
         o.accept((ItemLike)ModItems.DIAMOND_BLADE_WHIP.get());
         o.accept((ItemLike)ModItems.EMERALD_WHIP.get());
         o.accept((ItemLike)ModItems.AMETHYST_WHIP.get());

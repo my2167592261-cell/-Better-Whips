@@ -9,7 +9,6 @@ import net.minecraftforge.client.event.RegisterShadersEvent;
 
 import java.io.IOException;
 
-/** Texture-free blade glint. Only adds light; never writes depth or dark edges. */
 public final class PossessionDiamondSlashRenderType extends RenderType {
     private static volatile ShaderInstance shader;
 

@@ -136,7 +136,6 @@ public final class EmeraldWhipCombat {
     private static final Map<UUID, Long> NEXT_PRECISION_TICK = new HashMap<>();
     private static final List<WhipShockwavePulse> ACTIVE_SHOCKWAVES = new ArrayList<>();
 
-
     private static final Map<UUID, EmeraldSplashCharge> EMERALD_SPLASH_CHARGES = new HashMap<>();
     private static final List<PendingEmeraldBolt> PENDING_EMERALD_BOLTS = new ArrayList<>();
     private static final List<ActiveEmeraldBolt> ACTIVE_EMERALD_BOLTS = new ArrayList<>();
@@ -147,8 +146,6 @@ public final class EmeraldWhipCombat {
     private static final int EMERALD_BOLT_MAX_LIFE_TICKS = 200;
 
     private EmeraldWhipCombat() {}
-
-
 
     public static void begin(ServerLevel level, Player player, InteractionHand hand) {
         beginChargedSlam(level, player, hand);
@@ -647,7 +644,6 @@ public final class EmeraldWhipCombat {
         boolean matches(ServerLevel level, InteractionHand hand, HumanoidArm arm) {
             return originalLevel == level && this.hand == hand && this.arm == arm;
         }
-
 
         void clearSyncedPrecisionPose() {
             syncedHandleAxis = Vec3.ZERO;
@@ -2076,7 +2072,7 @@ public final class EmeraldWhipCombat {
                     pulse.impact.x + currentOuter + 2.0D, level.getMaxBuildHeight(),
                     pulse.impact.z + currentOuter + 2.0D);
             for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, area,
-                    living -> living.isAlive() && !isOwnerFriendly(owner, living))) {
+                    living -> living.isAlive() && !WhipEntityTargeting.fixture(living) && !isOwnerFriendly(owner, living))) {
                 if (pulse.hitEntityIds.contains(victim.getId())) {
                     continue;
                 }
@@ -2381,7 +2377,6 @@ public final class EmeraldWhipCombat {
         if (!damaged) {
             return false;
         }
-
 
         float physicalDamageDealt = Math.max(0.0F, beforeDamage
                 - (target.getHealth() + target.getAbsorptionAmount()));

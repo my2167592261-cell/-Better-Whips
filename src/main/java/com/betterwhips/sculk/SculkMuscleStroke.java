@@ -2,8 +2,6 @@ package com.betterwhips.sculk;
 
 import net.minecraft.world.phys.Vec3;
 
-/** Active muscle-shaped, fixed-length attack chain. Each strike is generated from its seed,
- * not a recorded animation or a position servo on the free rope. */
 final class SculkMuscleStroke {
     private Vec3[] initialDirections;
     void reset(){initialDirections=null;}
@@ -31,19 +29,19 @@ final class SculkMuscleStroke {
         double tail=Math.toRadians(17),halfStroke=SculkWhipMotion.STROKE*.5, crossVelocity=(back+end)/SculkWhipMotion.STROKE*1.45, endVelocity=2*tail/SculkWhipMotion.FOLLOW;
         if(progress<0){double w=smooth(age/Math.max(1,windup));angle=-back;stretch=.68+random(seed,4)*.07;blend=w;}
         else if(progress<=1){
-            // Ease into the stroke, cross the aim ray with maximum speed, and continue beyond it.
+
             angle=progress<.5?hermite(-back,0,0,crossVelocity,progress*2,halfStroke):hermite(0,end,crossVelocity,endVelocity,(progress-.5)*2,halfStroke);
             double peak=Math.pow(Math.sin(Math.PI*progress),2);stretch=.72+.245*peak;
         }else{
             double f=clamp((age-windup-SculkWhipMotion.STROKE)/SculkWhipMotion.FOLLOW,0,1);
             angle=end+tail*(1-(1-f)*(1-f));stretch=.72-.04*smooth(f);
         }
-        // Match the drawn-back pose continuously at the start of the stroke.
+
         if(progress>=0&&progress<=.5){double base=.68+random(seed,4)*.07;stretch=base+(.965-base)*Math.pow(Math.sin(Math.PI*progress),2);}
         Vec3 direction=forward.scale(Math.cos(angle)).add(side.scale(Math.sin(angle))).normalize();
         for(int i=0;i<=first;i++)out[i]=root;
         out[first+1]=root.add(axis.scale(rest(first,first,length)));
-        // Give the socket a smooth, short neck, then solve the rest as a broad muscle arc.
+
         int anchor=Math.min(n,first+4);Vec3 tangent=axis;
         for(int i=first+1;i<anchor;i++){
             Vec3 desired=mixDirection(axis,direction,(i-first)/4.0);
@@ -58,7 +56,7 @@ final class SculkMuscleStroke {
         Vec3 goal=eye.add(direction.scale(Math.max(.25,rayDistance)));
         Vec3 chord=goal.subtract(start);double distance=chord.length();Vec3 chordDir=distance>1e-8?chord.scale(1/distance):direction;
         if(distance>remaining*.995){distance=remaining*.995;goal=start.add(chordDir.scale(distance));}
-        // Circular-arc seed: low-frequency curvature over the whole body, not independent noisy links.
+
         Vec3 strokeTangent=forward.scale(-Math.sin(angle)).add(side.scale(Math.cos(angle)));
         Vec3 bend=strokeTangent.subtract(chordDir.scale(strokeTangent.dot(chordDir)));
         if(bend.lengthSqr()<1e-8)bend=normal.subtract(chordDir.scale(normal.dot(chordDir)));
@@ -71,7 +69,7 @@ final class SculkMuscleStroke {
             double maxTurn=Math.toRadians(i==anchor?38:12);tangent=SculkWhipSolver.limitDirection(desired,tangent,maxTurn);
             out[i+1]=out[i].add(tangent.scale(SculkWhipSolver.STEP));
         }
-        // Solve the complete destination pose even during windup, then blend joint directions.
+
         {
             for(int pass=0;pass<16;pass++){
                 out[n]=goal;

@@ -72,7 +72,7 @@ public final class WhipmasterVillage {
         String key = PREFIX + "price." + index;
         if (!data.contains(key)) {
             int rolled = (int)Math.ceil(BASE_PRICES[index] * (0.5 + v.getRandom().nextDouble()));
-            // Vanilla merchant's second input has one emerald stack, max 64.
+
             data.putInt(key, Math.max(1, Math.min(Items.EMERALD.getMaxStackSize(), rolled)));
         }
         return data.getInt(key);
@@ -86,7 +86,7 @@ public final class WhipmasterVillage {
                         && other.getVillagerData().getProfession() == VillagerProfession.CLERIC).isEmpty();
     }
     private static void syncOffers(Villager v) {
-        if (v.isTrading()) return; // never replace the list beneath an open merchant menu
+        if (v.isTrading()) return;
         CompoundTag data = v.getPersistentData();
         boolean cleric = hasCleric(v);
         boolean migrate = !data.getBoolean(PREFIX + "flameOffersV2");
@@ -104,7 +104,7 @@ public final class WhipmasterVillage {
             if (tag == null) tag = new MerchantOffer(new ItemStack(input(i)), cost,
                     new ItemStack(output(i)), 12, 0, 0.0F).createTag();
             tag.put("buyB", cost.save(new CompoundTag()));
-            // Fixed trade cost: one whip and one star.
+
             if (i == 4) {
                 tag.put("buy", new ItemStack(input(i)).save(new CompoundTag()));
                 tag.putInt("specialPrice", 0);
@@ -122,7 +122,7 @@ public final class WhipmasterVillage {
     static void initialize(Villager v) {
         if (!v.getPersistentData().getBoolean(PREFIX + "initialized")) {
             v.setVillagerData(v.getVillagerData().setLevel(5));
-            v.setVillagerXp(250); // prevents vanilla ResetProfession without a workstation
+            v.setVillagerXp(250);
             v.setOffers(new MerchantOffers());
             v.getPersistentData().putBoolean(PREFIX + "initialized", true);
             v.getPersistentData().putLong(PREFIX + "restock", v.level().getDayTime() / 24000L);
@@ -208,9 +208,9 @@ public final class WhipmasterVillage {
                 data.putLong(PREFIX + "restock", day);
             }
         }
-        // Clear obsolete delayed-hit state without replaying it.
+
         data.remove(PREFIX+"target");data.remove(PREFIX+"hit");data.remove(PREFIX+"next");data.remove(PREFIX+"drawUntil");
-        // Once the swing starts, changing targets, LOS, panic, or a trade cannot cancel it.
+
         if(CastlevaniaWhipCombat.npcActive(v)) {
             CastlevaniaWhipCombat.maintainNpcAttack(v);
             return;
@@ -220,12 +220,12 @@ public final class WhipmasterVillage {
         }
         LivingEntity retaliation = retaliationTarget(v);
         if(!v.getMainHandItem().is(ModItems.CASTLEVANIA_LEATHER.get()) && retaliation == null && v.tickCount%5!=0)return;
-        // Scan farther for undead, but keep normal hostile avoidance local.
+
         List<LivingEntity> threats = level.getEntitiesOfClass(LivingEntity.class, v.getBoundingBox().inflate(16.0),
                 t -> valid(v, t) && v.distanceToSqr(t) <= (isUndead(t) ? 256.0 : 36.0));
         LivingEntity nearest = threats.stream().min(Comparator.comparingDouble(v::distanceToSqr)).orElse(null);
         LivingEntity target = retaliation != null ? retaliation : nearest;
-        // A closer hostile inside the safety radius takes precedence over a distant attacker.
+
         if (nearest != null && v.distanceToSqr(nearest) <= 16.0
                 && (target == null || v.distanceToSqr(nearest) < v.distanceToSqr(target))) target = nearest;
         if(CastlevaniaWhipCombat.npcRetreating(v)) {
@@ -241,8 +241,7 @@ public final class WhipmasterVillage {
         double distance = v.distanceToSqr(target);
         boolean visible = v.hasLineOfSight(target);
         if(distance <= 16.0 && visible) {
-            // After fighting undead, try to regain the four-block buffer first.
-            // If pinned for a full second, defend rather than remain helpless.
+
             if (isUndead(target) && CastlevaniaWhipCombat.npcNeedsSpace(v)) {
                 CastlevaniaWhipCombat.planNpcMovement(v, target, false);
             } else CastlevaniaWhipCombat.startNpc(v,target);

@@ -11,7 +11,7 @@ import org.joml.Vector3f;
 
 public final class WhipFirstPersonFov {
     private static final float VANILLA_HAND_FOV_DEGREES = 70.0F;
-    private static final float EPSILON = 1.0E-4F;
+    static final float EPSILON = 1.0E-4F;
 
     private WhipFirstPersonFov() {}
 
@@ -43,7 +43,7 @@ public final class WhipFirstPersonFov {
         stack.scale(scale, scale, 1.0F);
     }
 
-    private static Quaternionf viewToWorldRotation(Camera camera) {
+    static Quaternionf viewToWorldRotation(Camera camera) {
         return new Quaternionf().rotationYXZ(
                 -(camera.getYRot() + 180.0F) * Mth.DEG_TO_RAD,
                 -camera.getXRot() * Mth.DEG_TO_RAD, 0.0F);
@@ -72,7 +72,8 @@ public final class WhipFirstPersonFov {
     }
 
     static Vec3 firstPersonRenderVector(Vec3 worldVector, Camera camera) {
-        return worldVectorToViewModel(worldVector, camera);
+        var view=WhipWorldRenderSpace.currentItemView();
+        return view!=null?view.toVertex(camera.getPosition().add(worldVector)):worldVectorToViewModel(worldVector, camera);
     }
 
     static Vec3 removeFromCapturedWorldVector(Vec3 compensatedWorldVector, Camera camera) {

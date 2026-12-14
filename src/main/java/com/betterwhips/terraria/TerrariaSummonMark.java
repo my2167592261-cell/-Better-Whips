@@ -25,7 +25,6 @@ import java.util.UUID;
 import java.util.Set;
 import java.util.HashSet;
 
-/** Generic, owner-scoped Terraria whip marks. All state and damage is decided server-side. */
 public final class TerrariaSummonMark {
     public static final int DURATION_TICKS = 80;
     public static final int DAMAGE_WINDOW_TICKS = 10;
@@ -65,7 +64,7 @@ public final class TerrariaSummonMark {
     private static final List<PendingProc> PENDING_PROCS = new ArrayList<>();
     private static long nextOrder;
     private static int serverTicks;
-    // Prevent the extra damage source from ever triggering another extra damage application.
+
     private static boolean applyingBonus;
 
     private TerrariaSummonMark() {}
@@ -74,14 +73,13 @@ public final class TerrariaSummonMark {
         mark(level, owner, victim, TerrariaWhipDefinition.get(kind).mark());
     }
 
-    /** New marks plug into the same owner isolation, budget, expiry and deferred proc pipeline. */
     public static void mark(ServerLevel level, Player owner, LivingEntity victim, SummonMarkType type) {
         if (type == null || owner == null || owner.level() != level || victim == null
                 || !SummonFramework.canFocus(owner, victim))
             return;
         MarkKey key = new MarkKey(level.dimension(), victim.getUUID(), owner.getUUID());
         long now = level.getGameTime();
-        // Reapplication refreshes the tag but does not reset pet damage windows.
+
         Mark mark = MARKS.computeIfAbsent(key, ignored -> new Mark());
         mark.expires = now + type.durationTicks();
         mark.order = ++nextOrder;
@@ -106,7 +104,7 @@ public final class TerrariaSummonMark {
 
         ServerPlayer owner = level.getServer().getPlayerList().getPlayer(hit.identity().owner());
         if (owner == null || owner.serverLevel() != level || !SummonFramework.canAffect(owner, victim)) return;
-        // Reserve a one-shot enhancement now, so simultaneous hits cannot consume it twice.
+
         if (mark.armed) {
             PENDING_PROCS.add(new PendingProc(key, mark.type, victim, victim.getBoundingBox().getCenter(),
                     hit.identity(), hit.direct()));
@@ -117,8 +115,6 @@ public final class TerrariaSummonMark {
             }
         }
 
-        // Trigger the visual on a real pet hit. Do not invent a duration when
-        // another mod has removed immunity frames: use the actual remaining time.
         TerrariaWhipNetwork.broadcastSummonMarkTrigger(level, victim,
                 Math.max(0, victim.invulnerableTime));
 
@@ -127,9 +123,6 @@ public final class TerrariaSummonMark {
         float remaining = Math.max(0.0F, mark.extraDamage - budget.used(now));
         if (remaining <= 0.0001F) return;
 
-        // Reserve the budget immediately so multiple pet hits on one tick cannot
-        // overbook it. Apply once the current hurt() has finished, avoiding nested
-        // actuallyHurt / lastHurt corruption and damage-event recursion.
         budget.record(now, remaining);
         PENDING_BONUSES.add(new PendingBonus(key, hit.direct(), remaining));
     }
@@ -147,7 +140,7 @@ public final class TerrariaSummonMark {
                     || owner == null || owner.serverLevel() != level || !SummonFramework.canAffect(owner, victim)) continue;
             try {
                 applyingBonus = true;
-                // Bonus damage must not reset pet-created immunity either.
+
                 TerrariaWhipDamage.hurtSummonIgnoringIFrames(victim,
                         ModDamageTypes.terrariaSummonMark(bonus.direct(), owner), bonus.amount());
             } finally {
@@ -197,7 +190,7 @@ public final class TerrariaSummonMark {
 
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
-        
+
         flushBonuses(event);
         try {
             applyingBonus = true;

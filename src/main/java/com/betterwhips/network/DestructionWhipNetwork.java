@@ -33,19 +33,19 @@ public final class DestructionWhipNetwork {
         registrar.playToClient(
                 WhipShockwavePayload.TYPE,
                 WhipShockwavePayload.STREAM_CODEC,
-                DestructionWhipClientNetwork::handleShockwave);
+                () -> DestructionWhipClientNetwork::handleShockwave);
         registrar.playToClient(
                 AttackSpeedStacksPayload.TYPE,
                 AttackSpeedStacksPayload.STREAM_CODEC,
-                DestructionWhipClientNetwork::handleAttackSpeedStacks);
+                () -> DestructionWhipClientNetwork::handleAttackSpeedStacks);
         registrar.playToClient(
                 HitGlowBurstPayload.TYPE,
                 HitGlowBurstPayload.STREAM_CODEC,
-                DestructionWhipClientNetwork::handleHitGlowBurst);
+                () -> DestructionWhipClientNetwork::handleHitGlowBurst);
         registrar.playToClient(
                 BodyLaserPayload.TYPE,
                 BodyLaserPayload.STREAM_CODEC,
-                DestructionWhipClientNetwork::handleBodyLaser);
+                () -> DestructionWhipClientNetwork::handleBodyLaser);
     }
 
     public static void sendPrecisionAttack() {

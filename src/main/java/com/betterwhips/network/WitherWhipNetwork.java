@@ -32,11 +32,11 @@ public final class WitherWhipNetwork {
         registrar.playToClient(
                 WhipShockwavePayload.TYPE,
                 WhipShockwavePayload.STREAM_CODEC,
-                WitherWhipClientNetwork::handleShockwave);
+                () -> WitherWhipClientNetwork::handleShockwave);
         registrar.playToClient(
                 AttackSpeedStacksPayload.TYPE,
                 AttackSpeedStacksPayload.STREAM_CODEC,
-                WitherWhipClientNetwork::handleAttackSpeedStacks);
+                () -> WitherWhipClientNetwork::handleAttackSpeedStacks);
     }
 
     public static void sendPrecisionAttack() {

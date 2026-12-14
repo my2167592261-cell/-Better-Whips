@@ -47,7 +47,6 @@ final class AmethystWhipGeometry {
         return INSTANCE;
     }
 
-
     private final List<CubeGeometry> handle;
     private final List<CubeGeometry> handleCrystals;
     private final List<List<CubeGeometry>> segments;

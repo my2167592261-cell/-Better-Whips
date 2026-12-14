@@ -52,8 +52,9 @@ public final class WhipDamageDebug {
         for (Hit hit : state.hits) {
             dps += hit.damage;
         }
-        player.displayClientMessage(Component.literal(
-                String.format(java.util.Locale.ROOT, "单次伤害 %.2f  |  DPS %.2f", clamped, dps)), true);
+        player.displayClientMessage(Component.translatable("debug.better_whips.damage",
+                String.format(java.util.Locale.ROOT, "%.2f", clamped),
+                String.format(java.util.Locale.ROOT, "%.2f", dps)), true);
     }
 
     private static final class State {

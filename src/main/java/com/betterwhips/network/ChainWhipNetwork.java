@@ -32,15 +32,15 @@ public final class ChainWhipNetwork {
         registrar.playToClient(
                 WhipShockwavePayload.TYPE,
                 WhipShockwavePayload.STREAM_CODEC,
-                ChainWhipClientNetwork::handleShockwave);
+                () -> ChainWhipClientNetwork::handleShockwave);
         registrar.playToClient(
                 AttackSpeedStacksPayload.TYPE,
                 AttackSpeedStacksPayload.STREAM_CODEC,
-                ChainWhipClientNetwork::handleAttackSpeedStacks);
+                () -> ChainWhipClientNetwork::handleAttackSpeedStacks);
         registrar.playToClient(
                 HitGlowBurstPayload.TYPE,
                 HitGlowBurstPayload.STREAM_CODEC,
-                ChainWhipClientNetwork::handleHitGlowBurst);
+                () -> ChainWhipClientNetwork::handleHitGlowBurst);
     }
 
     public static void sendPrecisionAttack() {

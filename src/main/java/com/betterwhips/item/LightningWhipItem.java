@@ -27,7 +27,6 @@ extends WhipItem {
 
     private static final int ENCHANTMENT_VALUE = 12;
 
-
     public LightningWhipItem(Item.Properties properties) {
         super(properties);
     }
@@ -88,6 +87,6 @@ extends WhipItem {
     }
 
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        com.betterwhips.client.WhipClientExtensions.lightningWhip(consumer);
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) com.betterwhips.client.WhipClientExtensions.lightningWhip(consumer);
     }
 }

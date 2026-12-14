@@ -95,6 +95,6 @@ public final class AmethystWhipItem extends WhipItem {
 
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        com.betterwhips.client.WhipClientExtensions.amethystWhip(consumer);
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) com.betterwhips.client.WhipClientExtensions.amethystWhip(consumer);
     }
 }

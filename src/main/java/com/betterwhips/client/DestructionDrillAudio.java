@@ -8,10 +8,9 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import java.util.*;
 
-/** Audio follows the authoritative mining session; no physics or rendering writes. */
 final class DestructionDrillAudio {
     private static final Map<Integer, Session> ACTIVE = new HashMap<>();
-    // Item 23 is 0.763 s. Start the loop at 0.75 s, overlapping its quiet tail.
+
     private static final int START_TICKS = 15;
     private DestructionDrillAudio() {}
     private static final class DrillSound extends AbstractTickableSoundInstance {

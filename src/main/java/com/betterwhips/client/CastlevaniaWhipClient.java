@@ -48,8 +48,7 @@ public final class CastlevaniaWhipClient {
     private static final Map<Integer,Socket> SOCKETS=new HashMap<>();
     private static final double SOCKET_Y=4.5/16.0;
     private static final Map<Integer,Attack> ACTIVE=new HashMap<>();
-    // NPCs play complete server-committed swings on a monotonic local tick clock.
-    // Equipment metadata is not an animation start/stop signal.
+
     private record NpcVisual(long serverTick,long started,Vec3 aim) {}
     private static final Map<Integer,NpcVisual> NPC_VISUAL=new HashMap<>();
     private static final Map<Integer,Long> NPC_LAST_START=new HashMap<>();
@@ -348,8 +347,7 @@ public final class CastlevaniaWhipClient {
         Vec3 right=toLocal(root.add(pose.right()),view,inverse).subtract(toLocal(root,view,inverse)).normalize();
         CastlevaniaWhipGeometry.get(kind).renderHandLash(local,world,right,stack,out,light,overlay,player,camera.getPosition());
         if(kind==CastlevaniaWhipKind.FLAME){
-            // Draw opaque weapon depth before the spatial flame. Flush the flame
-            // while the first-person projection and framebuffer are still bound.
+
             if(buffers instanceof MultiBufferSource.BufferSource batch)batch.endBatch(CastlevaniaWhipGeometry.get(kind).type);
             Vec3 base=toLocal(root,view,inverse);
             Vec3 bx=toLocal(root.add(1,0,0),view,inverse).subtract(base);
@@ -357,7 +355,7 @@ public final class CastlevaniaWhipClient {
             Vec3 bz=toLocal(root.add(0,0,1),view,inverse).subtract(base);
             CastlevaniaWhipGeometry.get(kind).renderFlameLash(local,world,right,stack,buffers,camera.getPosition(),player,h.motion,mc.getFrameTime(),bx,by,bz,true);
             if(buffers instanceof MultiBufferSource.BufferSource batch){
-                batch.endBatch(CastlevaniaFlameMesh.FALLBACK);
+                long started=WhipRenderDiagnostics.start();try{batch.endBatch(CastlevaniaFlameMesh.FALLBACK);}finally{WhipRenderDiagnostics.end(WhipRenderDiagnostics.Kind.FLAME_FLUSH,started);}
             }
         }
     }
@@ -383,7 +381,7 @@ public final class CastlevaniaWhipClient {
     public static void onClientTick(TickEvent.ClientTickEvent event){
         if(event.phase!=TickEvent.Phase.END)return;checkLevel();Minecraft mc=Minecraft.getInstance();if(level==null||mc.player==null)return;if(mc.isPaused()){CastlevaniaFreeWind.clear();stopFree(mc);pressedHand=null;wasDown=false;return;}
         npcClock++;
-        // Expire only after the complete visual interval; never rewind a swing.
+
         NPC_VISUAL.entrySet().removeIf(e->npcClock-e.getValue().started>=CastlevaniaWhipMotion.DURATION);
         NPC_PENDING.entrySet().removeIf(e->{
             int id=e.getKey();var queue=e.getValue();
@@ -528,7 +526,7 @@ public final class CastlevaniaWhipClient {
                 Vec3[] points=socket!=null&&socket.hand==h.hand&&socket.kind==item.kind()?corrected(pose,socket.root,socket.axis,item.kind(),holding(owner,h.hand,event.getPartialTick())):pose.points();
                 CastlevaniaWhipGeometry.get(item.kind()).renderFlameLash(points,null,pose.right(),stack,buffers,camera,owner,h.motion,event.getPartialTick(),null,null,null,false);
             }
-            buffers.endBatch(CastlevaniaFlameMesh.FALLBACK);
+            long started=WhipRenderDiagnostics.start();try{buffers.endBatch(CastlevaniaFlameMesh.FALLBACK);}finally{WhipRenderDiagnostics.end(WhipRenderDiagnostics.Kind.FLAME_FLUSH,started);}
         }
         SOCKETS.clear();
         CastlevaniaTipTrail.render(stack,buffers,camera,event.getPartialTick(),level.getGameTime());

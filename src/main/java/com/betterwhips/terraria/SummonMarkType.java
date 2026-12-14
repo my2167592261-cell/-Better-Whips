@@ -11,7 +11,6 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
 
-/** A mark's gameplay contract. Proc callbacks run after the original hurt call completes. */
 public record SummonMarkType(ResourceLocation id, DoubleSupplier bonusDamage, int durationTicks,
                              Visual visual, boolean consumeOnHit, Consumer<Hit> onSummonHit) {
     public enum Visual { WHITE, OMEN, DARK_ENERGY }

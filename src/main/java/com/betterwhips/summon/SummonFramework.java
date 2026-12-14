@@ -15,7 +15,6 @@ import net.minecraftforge.entity.PartEntity;
 import java.util.*;
 import java.lang.reflect.Method;
 
-/** Server-side ownership, attack attribution and focus service. No client or optional-mod classes. */
 public final class SummonFramework {
     public static final TagKey<DamageType> SUMMON_ATTACKS = TagKey.create(Registries.DAMAGE_TYPE,
             new ResourceLocation("better_whips", "summon_attacks"));
@@ -60,8 +59,7 @@ public final class SummonFramework {
         }
         if (identity == null) identity = identify(source.getDirectEntity());
         if (identity == null) identity = identify(source.getEntity());
-        // An explicitly tagged attack can omit the summon. Keep one conservative
-        // owner budget; never assign a fresh budget to each projectile.
+
         if (identity == null && source.is(SUMMON_ATTACKS) && source.getEntity() instanceof Player owner)
             identity = new SummonIdentity(owner.getUUID(), owner.getUUID());
         if (identity == null) return null;
@@ -86,8 +84,7 @@ public final class SummonFramework {
             if (current instanceof PartEntity<?> part) {
                 parent = part.getParent();
             } else {
-                // Living ownership can represent a minion; a plain player arrow
-                // cannot. Non-living minions opt in via a tag or adapter.
+
                 if (summon == null && (current instanceof LivingEntity && (current instanceof OwnableEntity || current instanceof TraceableEntity
                         || !OWNER_GETTERS.get(current.getClass()).isEmpty()) || current.getType().is(SUMMON_ENTITIES))) summon = current;
                 for (SummonAdapter adapter : adapters) {

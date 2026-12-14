@@ -5,7 +5,6 @@ import net.minecraft.server.MinecraftServer;
 import java.util.*;
 import java.util.function.Consumer;
 
-/** Common tick/teardown registration for persistent summon effects. Register during common setup. */
 public final class SummonEffects {
     public enum Phase { BEFORE_PROCS, AFTER_PROCS }
     private record Entry(Phase phase, Consumer<MinecraftServer> tick, Runnable clear) {}

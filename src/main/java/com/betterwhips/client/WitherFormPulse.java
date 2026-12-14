@@ -5,9 +5,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import java.util.*;
 
-/** The phase change travels along the authored chain, rather than changing all bones at once. */
 final class WitherFormPulse {
-    static final double SPEED = 20.0; // Vanilla vibration speed: one block per tick at 20 TPS; wall clock interpolation
+    static final double SPEED = 20.0;
     private static final Map<UUID, Transition> TRANSITIONS = new HashMap<>();
     private static final ThreadLocal<Pass> PASS = new ThreadLocal<>();
     private record Transition(LivingEntity holder,boolean blue,long startNanos){}

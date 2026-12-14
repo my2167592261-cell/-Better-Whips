@@ -28,7 +28,6 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
-/** Renders the authored BB model only for the registered profession. Other villagers keep vanilla renderers. */
 public final class WhipmasterRenderer extends MobRenderer<Villager, WhipmasterRenderer.Model> {
     private static final ResourceLocation TEXTURE = new ResourceLocation("better_whips", "textures/entity/whipmaster.png");
     private static WhipmasterRenderer renderer;
@@ -86,8 +85,7 @@ public final class WhipmasterRenderer extends MobRenderer<Villager, WhipmasterRe
             return result;
         }
         private static boolean exported(JsonObject o) { return !o.has("export") || o.get("export").getAsBoolean(); }
-        // Blockbench inflate expands the actual cuboid, not its UV rectangle.
-        // Without it the jacket and base body have coplanar side faces (z-fighting).
+
         private static List<WhipBlockbenchCube.McQuad> authoredCube(JsonObject cube) {
             float inflate=cube.has("inflate")?cube.get("inflate").getAsFloat():0F;
             if(inflate==0F)return WhipBlockbenchCube.readMc(cube,new float[3],128,128);
@@ -105,7 +103,7 @@ public final class WhipmasterRenderer extends MobRenderer<Villager, WhipmasterRe
                 Map<String,JsonObject> groups=new HashMap<>(), cubes=new HashMap<>();
                 for(JsonElement e:doc.getAsJsonArray("groups")) {JsonObject o=e.getAsJsonObject();groups.put(o.get("uuid").getAsString(),o);}
                 for(JsonElement e:doc.getAsJsonArray("elements")) {JsonObject o=e.getAsJsonObject();cubes.put(o.get("uuid").getAsString(),o);}
-                // Split the original folded forearm into two 4x4x4 hands, preserving its UVs.
+
                 for (JsonObject c : cubes.values()) if (c.get("name").getAsString().equals("arms 3")) {
                     for (int side : new int[]{-1,1}) {
                         JsonObject hand=c.deepCopy();
@@ -157,7 +155,7 @@ public final class WhipmasterRenderer extends MobRenderer<Villager, WhipmasterRe
             for(Bone root:roots) draw(root,pose,out,light,overlay,r,g,b,alpha);
             pose.popPose();
         }
-        // Vanilla mob model Y points down, authored Blockbench world Y points up.
+
         private static void toBB(PoseStack pose) { pose.translate(0,1.5,0);pose.scale(1,-1,1); }
         private void draw(Bone bone,PoseStack pose,VertexConsumer out,int light,int overlay,float r,float g,float b,float alpha) {
             if(drawn && bone.name.equals("coiled_whip"))return;
@@ -176,10 +174,7 @@ public final class WhipmasterRenderer extends MobRenderer<Villager, WhipmasterRe
             for(Bone child:bone.bones)draw(child,pose,out,light,overlay,r,g,b,alpha);
             pose.popPose();
         }
-        // The authored idle arms are folded and joined by the central cube.
-        // During combat separate them and drive the weapon hand from the very same
-        // palm trajectory used by the physics solver (not a second animation).
-        // Keep the authored arm length; correct the rendered lash socket as for players.
+
         private void drawArms(Bone bone,PoseStack pose,VertexConsumer out,int light,int overlay,float r,float g,float b,float alpha){
             for(Cube c:bone.cubes){
                 boolean isRight=c.name.equals("arms 1");
@@ -210,7 +205,7 @@ public final class WhipmasterRenderer extends MobRenderer<Villager, WhipmasterRe
             Vec3 root=worldPalm.add(whipPose.axis().scale(4.5/16.0));
             Vec3[] points=CastlevaniaWhipClient.corrected(whipPose,root,whipPose.axis(),CastlevaniaWhipKind.LEATHER,false);
             for(int i=0;i<points.length;i++)points[i]=localPoint(points[i]).scale(MODEL_SCALE);
-            // Render the actual whip in world-sized units, independently of villager model scale.
+
             pose.scale((float)(1/MODEL_SCALE),(float)(1/MODEL_SCALE),(float)(1/MODEL_SCALE));
             geo.renderLash(points,localVector(whipPose.right()).normalize(),pose,out,Vec3.ZERO,light,OverlayTexture.NO_OVERLAY);
             pose.popPose();

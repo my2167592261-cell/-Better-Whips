@@ -1,7 +1,6 @@
 package com.betterwhips.castlevania;
 
 import com.betterwhips.item.WhipItem;
-import com.betterwhips.client.CastlevaniaWhipRenderer;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
@@ -75,8 +74,7 @@ public final class CastlevaniaWhipItem extends WhipItem {
 
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-        // Descriptions adapted from Castlevania II: Simon's Quest, official manual, p. 10.
-        // https://www.nintendo.co.jp/clv/manuals/en/pdf/CLV-P-NABXE.pdf#page=10
+
         lines.add(Component.translatable("tooltip.better_whips." + kind.id + ".lore").withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Component.translatable("tooltip.better_whips.castlevania.undead_slayer",
                 com.betterwhips.config.WhipDamageConfig.format(kind.undeadDamage(20)),
@@ -84,10 +82,11 @@ public final class CastlevaniaWhipItem extends WhipItem {
                 com.betterwhips.config.WhipDamageConfig.format(kind.undeadDamage(60)),
                 com.betterwhips.config.WhipDamageConfig.format(kind.undeadDamage(80)),
                 com.betterwhips.config.WhipDamageConfig.format(kind.undeadDamage(81))).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tooltip.better_whips.castlevania.free_swing").withStyle(ChatFormatting.GRAY));
     }
 
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        CastlevaniaWhipRenderer.initialize(consumer);
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) com.betterwhips.client.WhipClientExtensions.castlevaniaWhip(consumer);
     }
 }

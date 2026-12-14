@@ -69,6 +69,12 @@ public final class WhipInput {
 
     public static boolean shouldSlowForWhip(Player player) {
         Minecraft mc = Minecraft.getInstance();
+        if (player != null && player == mc.player && com.betterwhips.relay.RelayItem.held(player)) {
+            var state = RelayClient.of(player);
+            return player.isAlive() && !player.isSpectator() && !player.isSleeping()
+                    && WhipDamageConfig.slowWhileUsingWhip() && state != null
+                    && state.swinging(player.level().getGameTime());
+        }
         return player != null && player == mc.player && mc.screen == null && !mc.isPaused()
                 && mc.isWindowActive() && player.isAlive() && !player.isSpectator()
                 && !player.isSleeping() && WhipDamageConfig.slowWhileUsingWhip()

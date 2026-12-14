@@ -10,12 +10,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.*;
 import net.minecraft.world.phys.Vec3;
 
-public final class LightningWhipItemRenderer extends BlockEntityWithoutLevelRenderer {
+public final class LightningWhipItemRenderer extends WhipItemRendererBase {
     private static final RenderType MC_HILT = RenderType.entityTranslucent(WhipModelAppearance.mcTexture(WhipModelAppearance.Weapon.LIGHTNING));
     public LightningWhipItemRenderer(BlockEntityRenderDispatcher dispatcher, EntityModelSet models) { super(dispatcher, models); }
 
     @Override
-    public void renderByItem(ItemStack item, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+    protected void renderWhip(ItemStack item, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         boolean held = context.firstPerson() || context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
         pose.pushPose();
         try {

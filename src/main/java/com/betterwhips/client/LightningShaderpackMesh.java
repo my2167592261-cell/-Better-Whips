@@ -7,7 +7,6 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Shader-pack rendering path: reconstructs the original multi-strand lightning in geometry. */
 final class LightningShaderpackMesh {
     private LightningShaderpackMesh() {}
 

@@ -24,22 +24,16 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 
-/**
- * One-block phantasmal spheres and two-block emissive homing sprites.
- * The orb stays fully visible for 0.3s, then drifts in a deterministic random
- * direction while fading, instead of shrinking into a smaller bright core or
- * only floating upward.
- */
 public final class PossessionOmenVisuals {
     private static final Map<Integer,Phantom> PHANTOMS=new HashMap<>();
     private static final Map<Integer,Bolt> BOLTS=new HashMap<>();
     private static final List<FadingTrail> FADING_TRAILS=new ArrayList<>();
     private static final int MAX_TRAIL_POINTS=21;
     private static final float PHANTOM_SIZE=1.0F;
-    // The supplied sprite's transparent margin is trimmed: 16 x 62 pixels.
+
     private static final double BOLT_WIDTH=OmenAfterimagePath.BODY_LENGTH*16.0D/62.0D;
     private static final double GLOW_WIDTH_SCALE=3.0D;
-    private static final int PHANTOM_HOLD_TICKS=6; // 0.3 seconds
+    private static final int PHANTOM_HOLD_TICKS=6;
     private static final int PHANTOM_FADE_TICKS=12;
     private static final int PHANTOM_LIFE=PHANTOM_HOLD_TICKS+PHANTOM_FADE_TICKS;
     private static ClientLevel lastLevel;
@@ -131,9 +125,6 @@ public final class PossessionOmenVisuals {
         Vec3 camera=view.getPosition();
         MultiBufferSource.BufferSource buffers=Minecraft.getInstance().renderBuffers().bufferSource();
 
-        // Halo first, then exactly ONE unlit sprite per phantom. Both use
-        // POSITION_TEX_COLOR and COLOR_WRITE: no coplanar entity/emissive
-        // overlay, lighting normals, or translucent depth writes.
         RenderType haloType=PossessionEmissiveRenderTypes.HALO;
         VertexConsumer phantomGlow=buffers.getBuffer(haloType);
         for(Phantom phantom:PHANTOMS.values()) drawSphereGlow(phantomGlow,pose,view,phantom,camera,partial);
@@ -176,7 +167,7 @@ public final class PossessionOmenVisuals {
             drawBoltSprite(sprite,matrix,camera,head,renderDirection(bolt,partial),1.0F,false);
         }
         buffers.endBatch(boltType);
-        // No shrinking impact flash or miniature sprite is spawned on removal.
+
     }
 
     private static Vec3 renderDirection(Bolt bolt,float partial){
@@ -187,8 +178,7 @@ public final class PossessionOmenVisuals {
     private static void emitRibbon(VertexConsumer output,Matrix4f matrix,Vec3 camera,
                                     List<Vec3> history,Vec3 headDirection,float visibility){
         List<Vec3> path=OmenAfterimagePath.ribbon(smoothPath(history));
-        // Source pixels stay on the original-width strip. A separate wider
-        // strip adds same-color optical bloom; RGB vertex flags select the pass.
+
         for(int layer=0;layer<2;layer++){
             boolean glow=layer==0;
             double width=BOLT_WIDTH*(glow?GLOW_WIDTH_SCALE:1.0D);
@@ -201,8 +191,7 @@ public final class PossessionOmenVisuals {
                 ribbonVertex(output,matrix,a.high().subtract(camera),a.u(),1,visibility,glow);
             }
         }
-        // The strip starts at the projectile CENTER. Its first block lies
-        // beneath the body, so no extra connector/length extension is needed.
+
     }
 
     private static void ribbonVertex(VertexConsumer output,Matrix4f matrix,Vec3 p,
@@ -219,18 +208,16 @@ public final class PossessionOmenVisuals {
         if(side.lengthSqr()<1.0E-8D)side=axis.cross(new Vec3(1,0,0));
         Vec3 across=side.normalize().scale(BOLT_WIDTH*0.5D*(glow?GLOW_WIDTH_SCALE:1.0D));
         Vec3 along=axis.scale(OmenAfterimagePath.BODY_LENGTH*0.5D);
-        // The collision position is the FRONT, so the white tip never leads
-        // the actual projectile by one block. The sprite extends backward.
+
         Vec3 relative=front.subtract(along).subtract(camera);
-        // Original texture points upward: v=0 is the forward/white tip.
+
         if(glow){
             boltVertex(output,matrix,relative.subtract(along).subtract(across),0,1,alpha,true);
             boltVertex(output,matrix,relative.subtract(along).add(across),1,1,alpha,true);
             boltVertex(output,matrix,relative.add(along).add(across),1,0,alpha,true);
             boltVertex(output,matrix,relative.add(along).subtract(across),0,0,alpha,true);
         }else{
-            // Shared slice boundaries interpolate opacity continuously over
-            // the ENTIRE white forward region, rather than a solid white cap.
+
             Vec3 tip=front.subtract(camera);
             for(int i=0;i<16;i++){
                 float v0=i/16.0F,v1=(i+1)/16.0F;
@@ -306,7 +293,6 @@ public final class PossessionOmenVisuals {
         return 1.0F-smooth(fade);
     }
 
-    /** Radial halo, additive and soft: only one featureless glow surrounds the sprite. */
     private static void drawSphereGlow(VertexConsumer vc,PoseStack pose,Camera view,
                                        Phantom phantom,Vec3 camera,float partial){
         float age=phantom.age+partial;
@@ -344,8 +330,7 @@ public final class PossessionOmenVisuals {
         if(alpha<=0.0F)return;
         Vec3 position=phantomPosition(phantom,age);
         if(position.distanceToSqr(camera)>96*96)return;
-        // Keep the original GIF frame crisp and opaque during the hold.
-        // Standard alpha blending preserves its dark green center details.
+
         drawGlowBillboard(vc,pose,view,position,camera,PHANTOM_SIZE,255,255,255,Math.round(alpha*255));
     }
     private static float smooth(float v) {

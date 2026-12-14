@@ -4,7 +4,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** GoldenHeavyWhipCombat swept capsule contact, shared by sculk material links. */
 public final class SculkWhipSweep {
     private SculkWhipSweep() {}
     public record SegmentProjectileCollider(int segmentIndex,

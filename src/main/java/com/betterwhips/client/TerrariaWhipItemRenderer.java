@@ -4,13 +4,12 @@ import com.betterwhips.terraria.TerrariaWhipMotion;
 import com.betterwhips.terraria.TerrariaWhipItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.geom.EntityModelSet;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
-public final class TerrariaWhipItemRenderer extends BlockEntityWithoutLevelRenderer {
+public final class TerrariaWhipItemRenderer extends WhipItemRendererBase {
     private final TerrariaWhipMotion.Kind kind;
 
     public TerrariaWhipItemRenderer(BlockEntityRenderDispatcher dispatcher,EntityModelSet models,
@@ -20,7 +19,7 @@ public final class TerrariaWhipItemRenderer extends BlockEntityWithoutLevelRende
     }
 
     @Override
-    public void renderByItem(ItemStack item,ItemDisplayContext context,PoseStack stack,
+    protected void renderWhip(ItemStack item,ItemDisplayContext context,PoseStack stack,
                              MultiBufferSource buffer,int light,int overlay){
         TerrariaWhipMotion.Kind actual=item.getItem() instanceof TerrariaWhipItem whipItem
                 ?whipItem.kind():kind;

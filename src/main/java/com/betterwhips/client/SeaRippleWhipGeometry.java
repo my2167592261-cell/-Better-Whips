@@ -32,7 +32,6 @@ final class SeaRippleWhipGeometry {
         return INSTANCE;
     }
 
-
     private final List<CubeGeometry> handle;
     private final List<List<List<CubeGeometry>>> tails;
 

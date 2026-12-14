@@ -433,7 +433,6 @@ public final class SpineWhipPhysics {
         return stack.isEmpty() ? null : stack.peek();
     }
 
-    // Only called inside the shadow dispatcher scope. Do not initialize or mutate STATES.
     static void renderShadow(PoseStack stack, RenderContext context, MultiBufferSource buffers) {
         if (!(context.holder instanceof Player player)||!holdsWhip(player,context.arm))return;
         HumanoidArm arm=context.arm;
@@ -506,7 +505,6 @@ public final class SpineWhipPhysics {
             return;
         }
         float partialTick = minecraft.getFrameTime();
-
 
         Matrix4f inverseHand = new Matrix4f(poseStack.last().pose());
         float determinant = inverseHand.determinant();

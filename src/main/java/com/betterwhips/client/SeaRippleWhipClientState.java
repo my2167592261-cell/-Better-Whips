@@ -44,8 +44,7 @@ public final class SeaRippleWhipClientState {
         STATES.put(payload.uuid(),new TimedState(payload,now));
         Player p=Minecraft.getInstance().player;
         if(p!=null && p.getUUID().equals(payload.uuid())) {
-            // Snapshot clock is authoritative for both cooldown and stroke;
-            // no speculative swing, no second client-side cooldown gate.
+
             localAttackReady=now+Math.max(0,payload.nextAttack()-payload.serverTick());
             localBladeReady=now+Math.max(0,payload.bladeReady()-payload.serverTick());
             if(pending!=null && pending.sequence==payload.resolvedRequest()){

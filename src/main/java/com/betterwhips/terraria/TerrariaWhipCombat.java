@@ -1,8 +1,6 @@
 package com.betterwhips.terraria;
 
 import com.betterwhips.summon.SummonFramework;
-import com.mojang.logging.LogUtils;
-import org.slf4j.Logger;
 import com.betterwhips.item.WhipEntityTargeting;
 import com.betterwhips.item.WhipAttackCompat;
 import com.betterwhips.item.WhipHandUtil;
@@ -40,10 +38,6 @@ public final class TerrariaWhipCombat {
     private static final Map<PendingKey,Long> NEXT_START=new HashMap<>();
     private record PendingKey(UUID owner,InteractionHand hand){}
     private record PendingAttack(long seed,long received){}
-    private static final Logger LOGGER=LogUtils.getLogger();
-    private static final Set<UUID> START_LOGGED=new HashSet<>();
-    private static final Set<UUID> HIT_LOGGED=new HashSet<>();
-    private static final Set<UUID> NO_HIT_LOGGED=new HashSet<>();
     private static final double HIT_RADIUS=.50;
     private static final int MIN_COLLISION_SUBSTEPS=8;
     private static final int MAX_COLLISION_SUBSTEPS=112;
@@ -60,10 +54,6 @@ public final class TerrariaWhipCombat {
         final List<Set<UUID>> hit;
         final boolean[] cracked;
         final int[] penetrations;
-        int nearContacts;
-        int acceptedContacts;
-        int blockedContacts;
-        int damageHits;
         ActiveAttack(ServerPlayer player,TerrariaWhipMotion.Attack motion,InteractionHand hand,long started,int durationTicks,TerrariaWhipDefinition definition){
             this.definition=definition;
             this.owner=player.getUUID();this.level=player.serverLevel();this.motion=motion;this.hand=hand;this.started=started;
@@ -76,7 +66,7 @@ public final class TerrariaWhipCombat {
     }
     private TerrariaWhipCombat(){}
     public static void onServerStopped(ServerStoppedEvent event){
-        ACTIVE.clear();PENDING.clear();NEXT_START.clear();START_LOGGED.clear();HIT_LOGGED.clear();NO_HIT_LOGGED.clear();
+        ACTIVE.clear();PENDING.clear();NEXT_START.clear();
     }
 
     public static void tryStart(ServerPlayer player,InteractionHand hand,long seed){
@@ -100,8 +90,7 @@ public final class TerrariaWhipCombat {
         Vec3 aim=player.getLookAngle().normalize();
         TerrariaWhipMotion.Attack motion=TerrariaWhipMotion.begin(item.kind(),aim,seed);
         int durationTicks=TerrariaWhipTiming.durationTicks(item.kind(),attackInterval);
-        // Never retain two Dark Harvest trajectories for the same hand.
-        // A new attack replaces the old one, even if attack speed changes mid-swing.
+
         if(item.kind()==TerrariaWhipMotion.Kind.DARK_HARVEST){
             ACTIVE.removeIf(a->a.owner.equals(player.getUUID()) && a.hand==hand
                     && a.motion.kind==TerrariaWhipMotion.Kind.DARK_HARVEST);
@@ -111,7 +100,7 @@ public final class TerrariaWhipCombat {
         player.serverLevel().playSound(null,player.getX(),player.getY()+1.0,player.getZ(),
                 ModSounds.WHIP_SWING.get(),SoundSource.PLAYERS,0.85F,
                 item.definition().swingPitch());
-        if(START_LOGGED.add(player.getUUID()))LOGGER.info("Better Whips Terraria attack received by server");
+
         TerrariaWhipNetwork.broadcast(player.serverLevel(),player,item.kind(),hand,seed,tick,aim,durationTicks);
     }
 
@@ -128,11 +117,6 @@ public final class TerrariaWhipCombat {
                     TerrariaWhipTiming.frame(kind,attack.durationTicks,age+1.0D));
             if(player==null||!player.isAlive()||player.serverLevel()!=attack.level
                     ||!TerrariaWhipTiming.active(kind,attack.durationTicks,age)){
-                if(player!=null&&age>=0&&firstFrame>=TerrariaWhipTiming.totalFrames(kind)&&attack.damageHits==0
-                        &&START_LOGGED.contains(player.getUUID())&&NO_HIT_LOGGED.add(player.getUUID())){
-                    LOGGER.info("Better Whips Terraria attack ended without damage: contacts={}, accepted={}, blocked={}",
-                            attack.nearContacts,attack.acceptedContacts,attack.blockedContacts);
-                }
                 iterator.remove();continue;
             }
             Vec3 origin=TerrariaWhipGeometryAnchor.trajectoryOrigin(player,attack.hand,1.0F,
@@ -145,9 +129,7 @@ public final class TerrariaWhipCombat {
                 double lashStart=kind==TerrariaWhipMotion.Kind.POSSESSION
                         ?TerrariaWhipMotion.POSSESSION_STARTS[lash]:0;
                 if(lastFrame<lashStart)continue;
-                // Traverse all motion frames 0..27 even when the entire swing is
-                // compressed into a single MC tick. Swept segments handle movement
-                // between successive samples, not just at their endpoints.
+
                 int substeps=Math.min(MAX_COLLISION_SUBSTEPS,Math.max(MIN_COLLISION_SUBSTEPS,
                         (int)Math.ceil((lastFrame-firstFrame)/MAX_COLLISION_FRAME_STEP)));
                 double frameStep=(lastFrame-firstFrame)/substeps;
@@ -173,25 +155,23 @@ public final class TerrariaWhipCombat {
                         Vec3 contact=contact(points,bounds);
                         if(contact==null&&previous.length>1)contact=contactSwept(previous,points,bounds);
                         if(contact==null)continue;
-                        attack.nearContacts++;
+
                         if(!allowedByOriginalAim(player,attack.motion.aim,entity,contact))continue;
                         if(!TerrariaWhipTargeting.canAttackThroughBlocks(entity)
                                 &&attack.level.clip(new ClipContext(player.getEyePosition(),contact,
                                 ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,player)).getType()!=HitResult.Type.MISS){
-                            attack.blockedContacts++;
+
                             continue;
                         }
                         if (SummonFramework.isFriendly(player, entity)) continue;
-                        attack.acceptedContacts++;
+
                         TerrariaWhipDefinition definition=attack.definition;
                         float damage=(float)definition.damage().getAsDouble();
-                        // Each lash owns its successful-hit count. Failed or
-                        // friendly contacts do not consume penetration damage.
+
                         damage*=definition.penetrationMultiplier(attack.penetrations[lash]);
                         if(damage<=0.0F)continue;
                         Vec3 velocityBefore=living==null?null:living.getDeltaMovement();
-                        // Neither Terraria whip should create immunity frames that
-                        // suppress the owner's next minion strike.
+
                         var weapon=attack.weapon;
                         if(!WhipAttackCompat.canAttack(player,entity,weapon)){
                             attack.hit.get(lash).add(key);
@@ -212,21 +192,20 @@ public final class TerrariaWhipCombat {
                                     contact,impactDirection(points,contact,attack.motion.aim)));
                             attack.hit.get(lash).add(key);
                             attack.penetrations[lash]++;
-                            attack.damageHits++;
+
                             if(living!=null){
                                 EnchantmentHelper.doPostHurtEffects(living,player);
                                 TerrariaSummonMark.mark(attack.level,player,living,definition.mark());
                             }
                             if(!attack.cracked[lash])playCrack(attack,player,lash,contact);
-                            if(HIT_LOGGED.add(player.getUUID()))LOGGER.info("Better Whips Terraria lash hit a target on server");
+
                         }
                     }
                     previous=points;
                 }
             }
         }
-        // Retire/sample the outgoing whip *before* accepting a queued attack.
-        // A pending auto-repeat must not delete the last server collision sweep.
+
         Iterator<Map.Entry<PendingKey,PendingAttack>> pendingIterator=PENDING.entrySet().iterator();
         while(pendingIterator.hasNext()){
             Map.Entry<PendingKey,PendingAttack> entry=pendingIterator.next();
@@ -247,7 +226,6 @@ public final class TerrariaWhipCombat {
         }
     }
 
-    /** Tangent of the closest whip segment to the actual hit position. */
     private static Vec3 impactDirection(Vec3[] points,Vec3 contact,Vec3 fallback){
         double nearest=Double.POSITIVE_INFINITY;
         Vec3 direction=fallback;
@@ -270,7 +248,8 @@ public final class TerrariaWhipCombat {
         if(WhipEntityTargeting.isHostileType(entity))return true;
         Vec3 from=contact.subtract(player.getEyePosition());
         if(from.lengthSqr()<1.0E-8D)return true;
-        return from.normalize().dot(initialAim)>=Math.cos(Math.toRadians(15.0D));
+        return from.normalize().dot(initialAim)>=Math.cos(Math.toRadians(15.0D))
+                || WhipEntityTargeting.aimedAtMultipartBox(player,entity,initialAim);
     }
 
     private static void playCrack(ActiveAttack attack,ServerPlayer player,int lash,Vec3 contact){

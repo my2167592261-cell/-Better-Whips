@@ -12,16 +12,13 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
-/** Baked from the supplied BBModel; no texture was redrawn. Animated strips are
- * sampled frame-by-frame rather than bound as static Minecraft entity textures. */
 final class SculkWhipGeometry {
     static final double SOCKET=(42-16)/32.0;
     static final double MODEL_LENGTH=176;
     private static final int TEXTURES=13;
     private static final RenderType[] TYPES=new RenderType[TEXTURES];
     private static final Model MODEL=load();
-    // Tendril textures (1/2) use a single authored sheet per surface in the baked
-    // geometry. NoCull exposes both sides without submitting coincident reversed faces.
+
     static {for(int i=0;i<TEXTURES;i++)TYPES[i]=RenderType.entityCutoutNoCull(new ResourceLocation("better_whips","textures/item/sculk/"+i+".png"));}
     private SculkWhipGeometry(){}
     record P(double x,double y,double z,float u,float v){P lerp(P b,double t){return new P(x+(b.x-x)*t,y+(b.y-y)*t,z+(b.z-z)*t,(float)(u+(b.u-u)*t),(float)(v+(b.v-v)*t));}}
@@ -42,13 +39,13 @@ final class SculkWhipGeometry {
     private static void emit(List<Out> ps,VertexConsumer c,PoseStack pose,int light,int overlay,int tex,double time){
         if(ps.size()<3)return;
         int frames=MODEL.frames[tex],frame=Math.floorMod((long)Math.floor(time/MODEL.times[tex]),frames);
-        // Every Minecraft entity primitive is a quad. Use a degenerate fourth vertex for triangles.
+
         if(ps.size()==4){for(Out p:ps)vertex(p,c,pose,light,overlay,frames,frame);return;}
         for(int i=1;i+1<ps.size();i++){vertex(ps.get(0),c,pose,light,overlay,frames,frame);vertex(ps.get(i),c,pose,light,overlay,frames,frame);vertex(ps.get(i+1),c,pose,light,overlay,frames,frame);vertex(ps.get(i+1),c,pose,light,overlay,frames,frame);}
     }
     private static void vertex(Out p,VertexConsumer c,PoseStack stack,int light,int overlay,int frames,int frame){
         var pose=stack.last();Vec3 n=p.normal.normalize();
-        // Clamp frame-edge sampling inside the selected frame (nearest-filtered vanilla pixel textures).
+
         float v=(float)((frame+Math.max(.00001,Math.min(.99999,p.v)))/frames);
         c.vertex(pose.pose(),(float)p.point.x,(float)p.point.y,(float)p.point.z).color(255,255,255,255).uv(p.u,v).overlayCoords(overlay).uv2(light).normal(pose.normal(),(float)n.x,(float)n.y,(float)n.z).endVertex();
     }
@@ -67,8 +64,7 @@ final class SculkWhipGeometry {
         }
     }
     private static List<P> clip(List<P> in,double min){List<P> out=new ArrayList<>();for(int i=0;i<in.size();i++){P a=in.get(i),b=in.get((i+1)%in.size());boolean ia=a.y>=min,ib=b.y>=min;if(ia)out.add(a);if(ia!=ib)out.add(a.lerp(b,(min-a.y)/(b.y-a.y)));}return out;}
-    // Curved coordinates follow a parallel-transported local frame instead of rotating
-    // each 24px visual module as a rigid body. No seam opens at a solver node.
+
     private static final class Curve {
         final Vec3[] p,tangent,right,depth;final int first;final double cut;
         record Section(Vec3 center,Vec3 right,Vec3 tangent,Vec3 depth){}

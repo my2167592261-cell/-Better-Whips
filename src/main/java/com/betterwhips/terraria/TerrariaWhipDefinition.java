@@ -13,7 +13,6 @@ import java.math.BigDecimal;
 import java.util.*;
 import java.util.function.*;
 
-/** Explicit gameplay registration. Adding a whip cannot silently inherit Possession's behavior. */
 public record TerrariaWhipDefinition(ResourceLocation id, DoubleSupplier damage, DoubleSupplier attackSpeed,
                                       double knockback, float penetrationLoss, float swingPitch,
                                       SummonMarkType mark, Consumer<WhipHit> onWhipHit,

@@ -919,7 +919,7 @@ final class DestructionWhipGeometry {
         if (!face.has("texture")) {
             return expectedTexture == 0;
         }
-        // Blockbench uses explicit null for disabled faces, not for texture zero.
+
         if (face.get("texture").isJsonNull()) {
             return false;
         }

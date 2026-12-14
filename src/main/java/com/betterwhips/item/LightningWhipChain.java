@@ -43,7 +43,7 @@ public final class LightningWhipChain {
 
     public static void start(ServerLevel level, Player owner, LivingEntity first,
                              float arcDamage, long seed) {
-        if (level == null || owner == null || first == null || !first.isAlive() || !(arcDamage > 0.0F)) return;
+        if (level == null || owner == null || first == null || WhipEntityTargeting.fixture(first) || !first.isAlive() || !(arcDamage > 0.0F)) return;
         List<LivingEntity> cycle = selectCycle(level, owner, first);
         if (cycle.isEmpty()) return;
 
@@ -77,7 +77,7 @@ public final class LightningWhipChain {
                     && now >= chain.startGameTime + (long)chain.nextHop * HOP_INTERVAL_TICKS) {
                 int targetId = chain.routeEntityIds[chain.nextHop];
                 Entity raw = chain.level.getEntity(targetId);
-                if (raw instanceof LivingEntity target && target.isAlive() && target != owner
+                if (raw instanceof LivingEntity target && target.isAlive() && !WhipEntityTargeting.fixture(target) && target != owner
                         && !WhipFriendlySupport.classify(chain.level, owner, target).friendly()) {
                     playArcLightningSound(chain.level, target);
                     applyArcDamage(chain.level, owner, target, chain.damage, now);
@@ -143,7 +143,7 @@ public final class LightningWhipChain {
             LivingEntity nearest = null;
             double nearestDistance = HOP_RANGE * HOP_RANGE;
             for (LivingEntity candidate : level.getEntitiesOfClass(LivingEntity.class, area,
-                    entity -> entity != owner && entity.isAlive() && !entity.isSpectator()
+                    entity -> entity != owner && entity.isAlive() && !WhipEntityTargeting.fixture(entity) && !entity.isSpectator()
                             && !entity.isInvulnerable() && !visited.contains(entity.getId())
                             && !WhipFriendlySupport.classify(level, owner, entity).friendly())) {
                 Vec3 destination = candidate.getBoundingBox().getCenter();

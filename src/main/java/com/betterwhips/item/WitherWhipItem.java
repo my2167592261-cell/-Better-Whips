@@ -28,8 +28,6 @@ public final class WitherWhipItem extends WhipItem {
     public static final int HEAD_REGEN_TICKS = 50;
     private static final String HEAD_REGEN_AT = "BetterWhipsWitherHeadRegenAt";
 
-    // Per-item state, synchronized by vanilla ItemStack equipment/inventory updates.
-    // An absolute game tick prevents switching hands or re-equipping from resetting the delay.
     public static boolean hasHead(ItemStack stack, long gameTime) {
         return stack.getTag() == null || gameTime >= stack.getTag().getLong(HEAD_REGEN_AT);
     }
@@ -75,7 +73,6 @@ public final class WitherWhipItem extends WhipItem {
         return (float)(Math.floor(speed / 10.0D) * WhipDamageConfig.witherWhipDamage());
     }
 
-    // Only the whip's own speed-based damage is multiplied; vanilla skull impacts are unchanged.
     public static float damageForSpeed(double speedBlocksPerSecond, Player player) {
         return damageForSpeed(speedBlocksPerSecond) * (blueForm(player) ? 3.0F : 1.0F);
     }
@@ -136,6 +133,6 @@ public final class WitherWhipItem extends WhipItem {
 
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        com.betterwhips.client.WhipClientExtensions.witherWhip(consumer);
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) com.betterwhips.client.WhipClientExtensions.witherWhip(consumer);
     }
 }

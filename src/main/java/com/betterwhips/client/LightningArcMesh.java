@@ -130,15 +130,13 @@ final class LightningArcMesh {
         emitCompat(stack,out,points,seed,intensity,thickness,style,pointVisibility,false);
     }
 
-    // Use the original electric-blue emission palette only for additive pixel VFX.
-    // The compatibility lash and its original palette are intentionally unchanged.
-    static void emitPixel(PoseStack stack, VertexConsumer out, Vec3[] points, int seed,
+    static void emitBlueArc(PoseStack stack, VertexConsumer out, Vec3[] points, int seed,
             float intensity, float thickness, Style style, float[] pointVisibility) {
         emitCompat(stack,out,points,seed,intensity,thickness,style,pointVisibility,true);
     }
 
     private static void emitCompat(PoseStack stack, VertexConsumer out, Vec3[] points, int seed,
-            float intensity, float thickness, Style style, float[] pointVisibility, boolean pixel) {
+            float intensity, float thickness, Style style, float[] pointVisibility, boolean bluePalette) {
         if (points.length < 2 || intensity <= .003f) return;
         if (pointVisibility != null && pointVisibility.length != points.length) return;
         List<Vec3> refined = new ArrayList<>();
@@ -192,15 +190,29 @@ final class LightningArcMesh {
             double dy = Math.cos(i * 1.93D - phase * 1.17D) * .72D + Math.cos(i * 4.13D + phase) * .28D;
             electric[i] = p.add(normal.scale(dx * amplitude)).add(binormal.scale(dy * amplitude));
         }
+
+        Vec3[] normals=null, binormals=null;
+        if(style!=Style.WRAP){
+            normals=new Vec3[electric.length];binormals=new Vec3[electric.length];
+            for(int i=0;i<electric.length;i++){
+                Vec3 tangent=electric[Math.min(i+1,electric.length-1)].subtract(electric[Math.max(0,i-1)]);
+                if(tangent.lengthSqr()<1.0E-8D)tangent=new Vec3(0.0D,1.0D,0.0D);
+                tangent=tangent.normalize();
+                Vec3 reference=Math.abs(tangent.y)<.86D?new Vec3(0.0D,1.0D,0.0D):new Vec3(1.0D,0.0D,0.0D);
+                Vec3 normal=tangent.cross(reference);
+                if(normal.lengthSqr()<1.0E-8D)normal=tangent.cross(new Vec3(0.0D,0.0D,1.0D));
+                normals[i]=normal.normalize();binormals[i]=tangent.cross(normals[i]).normalize();
+            }
+        }
         PoseStack.Pose pose = stack.last();
         float baseWidth = (style == Style.LASH ? .022F : .018F) * Math.max(.25F, thickness);
-        emitCompatStrand(pose, out, electric, refinedVisibility, 0, electric.length - 1,
-                seed, time, baseWidth, intensity, 0, false, pixel);
+        emitCompatStrand(pose, out, electric, normals, binormals, refinedVisibility, 0, electric.length - 1,
+                seed, time, baseWidth, intensity, 0, false, bluePalette);
         if (style != Style.WRAP) {
-            emitCompatStrand(pose, out, electric, refinedVisibility, 0, electric.length - 1,
-                    seed + 13, time, baseWidth * .48F, intensity * .75F, 1, false, pixel);
-            emitCompatStrand(pose, out, electric, refinedVisibility, 0, electric.length - 1,
-                    seed + 29, time, baseWidth * .43F, intensity * .70F, 2, false, pixel);
+            emitCompatStrand(pose, out, electric, normals, binormals, refinedVisibility, 0, electric.length - 1,
+                    seed + 13, time, baseWidth * .48F, intensity * .75F, 1, false, bluePalette);
+            emitCompatStrand(pose, out, electric, normals, binormals, refinedVisibility, 0, electric.length - 1,
+                    seed + 29, time, baseWidth * .43F, intensity * .70F, 2, false, bluePalette);
         }
         if (style == Style.LASH && totalLength > .6D) {
             for (int branch = 0; branch < 4; ++branch) {
@@ -209,29 +221,20 @@ final class LightningArcMesh {
                 int last = Math.min(electric.length - 1,
                         first + Math.max(2, (int)(electric.length * .15D)));
                 if (last - first < 2) continue;
-                emitCompatStrand(pose, out, electric, refinedVisibility, first, last,
-                        seed + branch * 47, time, baseWidth * .34F, intensity * .72F, branch + 3, true, pixel);
+                emitCompatStrand(pose, out, electric, normals, binormals, refinedVisibility, first, last,
+                        seed + branch * 47, time, baseWidth * .34F, intensity * .72F, branch + 3, true, bluePalette);
             }
         }
     }
 
     private static void emitCompatStrand(PoseStack.Pose pose, VertexConsumer out,
-            Vec3[] electric, List<Float> visibility, int first, int last,
-            int seed, float time, float width, float intensity, int strand, boolean branch, boolean pixel) {
+            Vec3[] electric, Vec3[] normals, Vec3[] binormals, List<Float> visibility, int first, int last,
+            int seed, float time, float width, float intensity, int strand, boolean branch, boolean bluePalette) {
         Vec3[] path = new Vec3[last - first + 1];
         for (int i = first; i <= last; ++i) {
             Vec3 point = electric[i];
             if (strand != 0) {
-                Vec3 tangent = electric[Math.min(i + 1, electric.length - 1)]
-                        .subtract(electric[Math.max(0, i - 1)]);
-                if (tangent.lengthSqr() < 1.0E-8D) tangent = new Vec3(0.0D, 1.0D, 0.0D);
-                tangent = tangent.normalize();
-                Vec3 reference = Math.abs(tangent.y) < .86D ? new Vec3(0.0D, 1.0D, 0.0D)
-                        : new Vec3(1.0D, 0.0D, 0.0D);
-                Vec3 normal = tangent.cross(reference);
-                if (normal.lengthSqr() < 1.0E-8D) normal = tangent.cross(new Vec3(0.0D, 0.0D, 1.0D));
-                normal = normal.normalize();
-                Vec3 binormal = tangent.cross(normal).normalize();
+                Vec3 normal=normals[i],binormal=binormals[i];
                 double u = (i - first) / (double)Math.max(1, last - first);
                 double drift = branch ? (.10D + .24D * u) * u
                         : .075D * Math.sin(Math.PI * u);
@@ -261,9 +264,8 @@ final class LightningArcMesh {
             int ob = compatAlpha(92.0F * intensity * visibility.get(first + i + 1) * fade1 * pulse);
             int ca = compatAlpha(238.0F * intensity * visibility.get(first + i) * fade0 * pulse);
             int cb = compatAlpha(238.0F * intensity * visibility.get(first + i + 1) * fade1 * pulse);
-            if (pixel) {
-                // Match the blue halo / blue-white core of lightning_whip.fsh.
-                // Additive blending provides actual brightening rather than a teal overlay.
+            if (bluePalette) {
+
                 emitCompatRibbon(pose, out, start, end, sideA, width * 3.6F, 9, 64, 255, oa, ob);
                 emitCompatRibbon(pose, out, start, end, sideB, width * 3.6F, 9, 48, 255, oa, ob);
                 emitCompatRibbon(pose, out, start, end, sideA, width, 194, 230, 255, ca, cb);

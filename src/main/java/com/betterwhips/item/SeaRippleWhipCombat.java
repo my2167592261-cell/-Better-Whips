@@ -64,7 +64,7 @@ public final class SeaRippleWhipCombat {
         if(hand==null || !player.isAlive() || player.isSpectator() || player.isSleeping() || player.isUsingItem()){
             s.resolve(sequence,false);sync(player,s,tick);return;
         }
-        // Only one unstarted request per player. Never restart the current stroke.
+
         if(s.pending!=null){s.resolve(sequence,false);sync(player,s,tick);return;}
         s.pending=new Pending(action,sequence,hand,player.getItemInHand(hand),tick);
         s.lastSeen=tick;
@@ -76,7 +76,7 @@ public final class SeaRippleWhipCombat {
         InteractionHand hand=WhipHandUtil.usableHand(player,ModItems.UNTAMED_SEA_WHIP.get());
         if(hand!=q.hand || player.getItemInHand(q.hand)!=q.stack || !player.isAlive() || player.isSpectator()
                 || player.isSleeping() || player.isUsingItem() || tick-q.tick>90){s.pending=null;s.resolve(q.sequence,false);return;}
-        // Both actions must respect the preceding stroke and the authoritative cooldown.
+
         if(!canStart(tick,s.nextAttack,s.bladeReady,s.stroke.kind()!=SeaRippleWhipMotion.IDLE,q.action==BLADE))return;
         s.pending=null;s.finishWear();
         if(player.getItemInHand(hand)!=q.stack || !q.stack.is(ModItems.UNTAMED_SEA_WHIP.get())){s.resolve(q.sequence,false);return;}

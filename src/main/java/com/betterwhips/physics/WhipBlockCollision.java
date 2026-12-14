@@ -193,7 +193,7 @@ public final class WhipBlockCollision {
                 correction, physicalSurface);
     }
 
-    private static Entry sweepPointAabb(Vec3 start, Vec3 end, AABB box) {
+    public static Entry sweepPointAabb(Vec3 start, Vec3 end, AABB box) {
         Vec3 delta = end.subtract(start);
         if (box.contains(start)) {
             Exit exit = nearestExit(start, box);
@@ -302,7 +302,7 @@ public final class WhipBlockCollision {
                                  Vec3 surfacePoint) {}
 
     private record Candidate(double sample, Vec3 from, Vec3 to, AABB solid, Entry entry) {}
-    private record Entry(double toi, Vec3 normal, double pushDistance) {}
+    public record Entry(double toi, Vec3 normal, double pushDistance) {}
     private record AxisHit(double enter, double exit, Vec3 enterNormal) {}
     private record Exit(Vec3 normal, double distance) {}
 }

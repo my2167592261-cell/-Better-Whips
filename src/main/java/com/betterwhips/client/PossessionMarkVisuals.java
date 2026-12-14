@@ -17,7 +17,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** Two thick opposed arcs with clean flat ends; drawn without depth testing through walls and mobs. */
 public final class PossessionMarkVisuals {
     private record Key(UUID owner, int entityId) {}
     private static final class Mark {
@@ -37,8 +36,6 @@ public final class PossessionMarkVisuals {
             lastAngleTime = now;
         }
 
-        // Integrate speed over time rather than multiplying the entire elapsed
-        // angle by eight, which would produce a sudden jump on every hit.
         void advance(double now) {
             if (now <= lastAngleTime) return;
             double fastTicks = Math.max(0.0D,
@@ -75,7 +72,6 @@ public final class PossessionMarkVisuals {
         }
     }
 
-    /** Server sends the actual remaining target hurt-immunity ticks on minion contact. */
     public static void trigger(int entityId, int immunityTicks) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || immunityTicks <= 0 || activeLevel != mc.level) return;
@@ -118,8 +114,6 @@ public final class PossessionMarkVisuals {
         PoseStack.Pose pose = WhipWorldRenderSpace.pose(event).last();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
 
-        // Multiple owners still share one visible ring: black dark energy,
-        // then green unspent omen, then the ordinary white mark.
         Map<Integer, Mark> visible = new HashMap<>();
         for (var entry : ACTIVE.entrySet()) {
             Mark candidate = entry.getValue();
@@ -134,8 +128,6 @@ public final class PossessionMarkVisuals {
         }
         if (visible.isEmpty()) return;
 
-        // Explicit NO_DEPTH_TEST is required: do not raytrace or occlude against
-        // blocks, mobs, or the marked entity's own model.
         VertexConsumer glow = buffers.getBuffer(RoyalSlimeWhipHitRenderTypes.GLOW_THROUGH_WALLS);
         for (var entry : visible.entrySet()) {
             Entity entity = mc.level.getEntity(entry.getKey());
@@ -172,9 +164,8 @@ public final class PossessionMarkVisuals {
         double radius = Mth.clamp((Math.max(bodyRadius, 0.43D) + Math.sqrt(distanceSq) * 0.006D)
                 * 0.78D, 0.35D, 1.80D);
         mark.advance(now);
-        double phase = mark.angle; // 8x speed only while hurt-immunity ticks remain
-        // Two separated 155-degree brush strokes with clean flat ends. Their gaps
-        // remain on opposite diagonals throughout rotation, matching the reference.
+        double phase = mark.angle;
+
         for (int stroke = 0; stroke < 2; stroke++) {
             double start = phase + Math.toRadians(14.0D) + stroke * Math.PI;
             drawArc(vc, pose, camera, center, right, up, radius, start,

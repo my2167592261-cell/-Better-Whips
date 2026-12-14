@@ -16,7 +16,6 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** A separate, irreversible challenge per attacker and Warden, saved with the Warden. */
 @Mod.EventBusSubscriber(modid = "better_whips", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class DeepDarkSoulDrops {
     private static final String ATTEMPTS = "better_whips_deep_dark_soul_attempts";
@@ -31,7 +30,6 @@ public final class DeepDarkSoulDrops {
                 && warden.closerThan(player, HORIZONTAL_RANGE, VERTICAL_RANGE);
     }
 
-    /** Never remove failed attempts: re-entering the range or striking again cannot reset them. */
     private static void validate(Warden warden, ServerLevel level) {
         CompoundTag data = warden.getPersistentData();
         if (!data.contains(ATTEMPTS, Tag.TAG_COMPOUND)) return;
@@ -78,7 +76,7 @@ public final class DeepDarkSoulDrops {
         CompoundTag attempts = warden.getPersistentData().getCompound(ATTEMPTS);
         String key = player.getUUID().toString();
         if (!attempts.getBoolean(key) || !inRange(warden, player)) return;
-        attempts.putBoolean(key, false); // one award, even if another hook re-enters
+        attempts.putBoolean(key, false);
         ItemEntity soul = new ItemEntity(level, warden.getX(), warden.getY() + 0.5,
                 warden.getZ(), new ItemStack(ModItems.DEEP_DARK_SOUL.get()));
         soul.setDefaultPickUpDelay();

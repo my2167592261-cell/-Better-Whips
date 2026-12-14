@@ -17,6 +17,7 @@ public final class WhipDamageConfig {
     public static final ForgeConfigSpec.BooleanValue ALLOW_OFFHAND_WHIPS;
     public static final ForgeConfigSpec.BooleanValue ALLOW_MIXED_USE;
     public static final ForgeConfigSpec.BooleanValue SLOW_WHILE_USING_WHIP;
+    public static final ForgeConfigSpec.BooleanValue WITHER_WHIP_BREAK_BLOCKS;
     private static final List<NumericEntry> DAMAGE_ENTRIES;
     private static final List<NumericEntry> ATTACK_SPEED_ENTRIES;
     private static final List<NumericEntry> SUMMON_MARK_ENTRIES;
@@ -29,23 +30,24 @@ public final class WhipDamageConfig {
     public static void setRemoteValues(WhipConfigSnapshot snapshot) { remoteValues = snapshot; }
     public static WhipConfigSnapshot globalSnapshot() {
         double[] values = new double[ALL_ENTRIES.size()];
-        for(int i=0;i<values.length;i++) values[i]=globalValue(ALL_ENTRIES.get(i).value);
-        return new WhipConfigSnapshot(globalBool(ALLOW_IN_GAME_CONFIG),globalBool(WHIPS_ENCHANTABLE),globalBool(ALLOW_OFFHAND_WHIPS),globalBool(ALLOW_MIXED_USE),globalBool(SLOW_WHILE_USING_WHIP),values);
+        for(int i=0;i<values.length;i++) values[i]=ALL_ENTRIES.get(i).value==RelayOption.HITS.entry?Math.round(globalValue(ALL_ENTRIES.get(i).value)):globalValue(ALL_ENTRIES.get(i).value);
+        return new WhipConfigSnapshot(globalBool(ALLOW_IN_GAME_CONFIG),globalBool(WHIPS_ENCHANTABLE),globalBool(ALLOW_OFFHAND_WHIPS),globalBool(ALLOW_MIXED_USE),globalBool(SLOW_WHILE_USING_WHIP),globalBool(WITHER_WHIP_BREAK_BLOCKS),values);
     }
     private static boolean globalBool(ForgeConfigSpec.BooleanValue v) { return !SPEC.isLoaded() || v.get(); }
     public static void saveGlobal(WhipConfigSnapshot snapshot) {
         if(!SPEC.isLoaded()) throw new IllegalStateException("Global config not loaded");
         for(int i=0;i<ALL_ENTRIES.size();i++) ALL_ENTRIES.get(i).set(snapshot.value(i));
         setWhipsEnchantable(snapshot.enchantable); setAllowOffhandWhips(snapshot.offhand);
-        setAllowMixedUse(snapshot.mixedUse); setSlowWhileUsingWhip(snapshot.slow); save();
+        setAllowMixedUse(snapshot.mixedUse); setSlowWhileUsingWhip(snapshot.slow); WITHER_WHIP_BREAK_BLOCKS.set(snapshot.witherBreakBlocks); save();
     }
 
     private static final ForgeConfigSpec.DoubleValue LEATHER_WHIP;
     private static final ForgeConfigSpec.DoubleValue CHAIN_WHIP;
-    private static final ForgeConfigSpec.BooleanValue SPINE_DAMAGE_MIGRATED;
+    private static final ForgeConfigSpec.BooleanValue SPINE_DAMAGE_MIGRATED, RELAY_DAMAGE_MIGRATED;
     private static final ForgeConfigSpec.DoubleValue SPINE_WHIP;
     private static final ForgeConfigSpec.DoubleValue WITHER_WHIP;
     private static final ForgeConfigSpec.DoubleValue GOLDEN_HEAVY_WHIP;
+    private static final ForgeConfigSpec.DoubleValue RELAY_DAMAGE, RELAY_SPEED;
     private static final ForgeConfigSpec.DoubleValue DIAMOND_BLADE_WHIP;
     private static final ForgeConfigSpec.DoubleValue EMERALD_WHIP;
     private static final ForgeConfigSpec.DoubleValue AMETHYST_WHIP;
@@ -96,6 +98,8 @@ public final class WhipDamageConfig {
         ALLOW_OFFHAND_WHIPS = builder.define("allowOffhandWhips", true);
         ALLOW_MIXED_USE = builder.define("allowMixedUse", true);
         SLOW_WHILE_USING_WHIP = builder.define("slowWhileUsingWhip", true);
+        WITHER_WHIP_BREAK_BLOCKS = builder.comment("Allow Wither Whip skull impacts to destroy blocks.").define("witherWhipBreakBlocks", true);
+        RELAY_DAMAGE_MIGRATED = builder.define("relayBase13Migrated", false);
         SPINE_DAMAGE_MIGRATED = builder.define("spineDamageDefaultMigrated", false);
         builder.pop();
 
@@ -106,6 +110,7 @@ public final class WhipDamageConfig {
         SPINE_WHIP = define(builder, damageEntries, "spine_whip", "spineWhip", 0.6D, 0.0D, 1000000.0D, "config.better_whips.damage.spine_whip");
         WITHER_WHIP = define(builder, damageEntries, "wither_whip", "witherWhip", 0.9D, 0.0D, 1000000.0D, "config.better_whips.damage.wither_whip");
         GOLDEN_HEAVY_WHIP = define(builder, damageEntries, "golden_heavy_whip", "goldenHeavyWhip", 2.0D, 0.0D, 1000000.0D, "config.better_whips.damage.golden_heavy_whip");
+        RELAY_DAMAGE = define(builder, damageEntries, "crimson_relay", "crimsonRelay", 13D, 0D, 1000000D, "config.better_whips.damage.crimson_relay");
         DIAMOND_BLADE_WHIP = define(builder, damageEntries, "diamond_blade_whip", "diamondBladeWhip", 0.7D, 0.0D, 1000000.0D, "config.better_whips.damage.diamond_blade_whip");
         EMERALD_WHIP = define(builder, damageEntries, "emerald_whip", "emeraldWhip", 0.5D, 0.0D, 1000000.0D, "config.better_whips.damage.emerald_whip");
         AMETHYST_WHIP = define(builder, damageEntries, "amethyst_whip", "amethystWhip", 0.7D, 0.0D, 1000000.0D, "config.better_whips.damage.amethyst_whip");
@@ -135,6 +140,7 @@ public final class WhipDamageConfig {
         SPINE_WHIP_ATTACK_SPEED = define(builder, attackSpeedEntries, "spine_whip", "spineWhip", 1.6D, 0.05D, 1000.0D, "config.better_whips.attack_speed.spine_whip");
         WITHER_WHIP_ATTACK_SPEED = define(builder, attackSpeedEntries, "wither_whip", "witherWhip", 1.6D, 0.05D, 1000.0D, "config.better_whips.attack_speed.wither_whip");
         GOLDEN_HEAVY_WHIP_ATTACK_SPEED = define(builder, attackSpeedEntries, "golden_heavy_whip", "goldenHeavyWhip", 0.6D, 0.05D, 1000.0D, "config.better_whips.attack_speed.golden_heavy_whip");
+        RELAY_SPEED = define(builder, attackSpeedEntries, "crimson_relay", "crimsonRelay", 1D, .6D, 4D, "config.better_whips.attack_speed.crimson_relay");
         DIAMOND_BLADE_WHIP_ATTACK_SPEED = define(builder, attackSpeedEntries, "diamond_blade_whip", "diamondBladeWhip", 2.0D, 0.05D, 1000.0D, "config.better_whips.attack_speed.diamond_blade_whip");
         EMERALD_WHIP_ATTACK_SPEED = define(builder, attackSpeedEntries, "emerald_whip", "emeraldWhip", 2.0D, 0.05D, 1000.0D, "config.better_whips.attack_speed.emerald_whip");
         AMETHYST_WHIP_ATTACK_SPEED = define(builder, attackSpeedEntries, "amethyst_whip", "amethystWhip", 2.0D, 0.05D, 1000.0D, "config.better_whips.attack_speed.amethyst_whip");
@@ -174,6 +180,12 @@ public final class WhipDamageConfig {
         SCULK_SONIC[2] = define(builder, specialEffectEntries, "sculk_whip", "sculkWhipSonicTier3", 15D, 0D, 1000000D, "config.better_whips.sculk_sonic.tier3");
         builder.pop();
 
+        builder.push("crimson_relay");
+        List<NumericEntry> skills=new ArrayList<>();
+        for(var opt:RelayOption.values()){
+            opt.entry=define(builder,skills,"crimson_relay",opt.path(),opt.base,opt.min,opt.max,opt.key());
+        }
+        builder.pop();
         SPEC = builder.build();
         DAMAGE_ENTRIES = Collections.unmodifiableList(damageEntries);
         ATTACK_SPEED_ENTRIES = Collections.unmodifiableList(attackSpeedEntries);
@@ -184,6 +196,7 @@ public final class WhipDamageConfig {
         allEntries.addAll(attackSpeedEntries);
         allEntries.addAll(summonMarkEntries);
         allEntries.addAll(specialEffectEntries);
+        allEntries.addAll(skills);
         ALL_ENTRIES = Collections.unmodifiableList(allEntries);
         for(int i=0;i<ALL_ENTRIES.size();i++) INDEX.put(ALL_ENTRIES.get(i).value,i);
     }
@@ -200,9 +213,13 @@ public final class WhipDamageConfig {
     }
 
     public static void onConfigLoading(net.minecraftforge.fml.event.config.ModConfigEvent.Loading event) {
-        if (event.getConfig().getSpec() != SPEC || !SPEC.isLoaded() || SPINE_DAMAGE_MIGRATED.get()) {
-            return;
+        if (event.getConfig().getSpec() != SPEC || !SPEC.isLoaded()) return;
+        if (!RELAY_DAMAGE_MIGRATED.get()) {
+            if (Double.compare(RELAY_DAMAGE.get(), 12D) == 0) RELAY_DAMAGE.set(13D);
+            RELAY_DAMAGE_MIGRATED.set(true);
+            SPEC.save();
         }
+        if (SPINE_DAMAGE_MIGRATED.get()) return;
         if (Double.compare(SPINE_WHIP.get(), 0.7D) == 0) {
             SPINE_WHIP.set(0.6D);
         }
@@ -232,6 +249,10 @@ public final class WhipDamageConfig {
 
     public static boolean slowWhileUsingWhip() {
         WhipConfigSnapshot snapshot=effective(); return snapshot == null ? globalBool(SLOW_WHILE_USING_WHIP) : snapshot.slow;
+    }
+
+    public static boolean witherWhipBreakBlocks() {
+        WhipConfigSnapshot snapshot=effective(); return snapshot == null ? globalBool(WITHER_WHIP_BREAK_BLOCKS) : snapshot.witherBreakBlocks;
     }
 
     public static void setSlowWhileUsingWhip(boolean value) {
@@ -286,6 +307,9 @@ public final class WhipDamageConfig {
     public static double chainWhipDamage() { return value(CHAIN_WHIP); }
     public static double spineWhipDamage() { return value(SPINE_WHIP); }
     public static double witherWhipDamage() { return value(WITHER_WHIP); }
+    public static double relayDamage() { return value(RELAY_DAMAGE); }
+    static double relay(RelayOption option){return value(option.entry);}
+    public static double relaySpeed() { return value(RELAY_SPEED); }
     public static double goldenHeavyWhipDamage() { return value(GOLDEN_HEAVY_WHIP); }
     public static double diamondBladeWhipDamage() { return value(DIAMOND_BLADE_WHIP); }
     public static double emeraldWhipDamage() { return value(EMERALD_WHIP); }
@@ -341,7 +365,7 @@ public final class WhipDamageConfig {
     }
 
     public static String formatInput(double value) {
-        // Preserve exact configured precision when saving unrelated fields.
+
         return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
     }
 
@@ -370,6 +394,6 @@ public final class WhipDamageConfig {
         public double max() { return max; }
         public double get() { return WhipDamageConfig.value(value); }
         public void set(double newValue) { value.set(newValue); }
-        public boolean valid(double newValue) { return Double.isFinite(newValue) && newValue >= min && newValue <= max; }
+        public boolean valid(double newValue) { return (!translationKey.equals("config.better_whips.relay.hits")||newValue==Math.rint(newValue)) && Double.isFinite(newValue) && newValue >= min && newValue <= max; }
     }
 }

@@ -9,7 +9,6 @@ import net.minecraft.client.renderer.PostChain;
 import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.opengl.GL11;
 
-/** Screen-local blur; never changes GameRenderer's active world post-effect. */
 final class ConfigBackgroundBlur implements AutoCloseable {
     private PostChain chain;
     private RenderTarget target;
@@ -21,7 +20,7 @@ final class ConfigBackgroundBlur implements AutoCloseable {
         RenderTarget main = minecraft.getMainRenderTarget();
         if (main.width <= 0 || main.height <= 0) return;
         graphics.flush();
-        // PostPass installs its own pixel-space orthographic projection.
+
         RenderSystem.backupProjectionMatrix();
         try {
             if (chain == null || target != main) {
@@ -46,7 +45,7 @@ final class ConfigBackgroundBlur implements AutoCloseable {
             RenderSystem.disableScissor();
             RenderSystem.colorMask(true, true, true, true);
             RenderSystem.depthMask(true);
-            // The world/post-pass depth must not occlude the GUI drawn next.
+
             RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
             RenderSystem.enableDepthTest();
             RenderSystem.defaultBlendFunc();

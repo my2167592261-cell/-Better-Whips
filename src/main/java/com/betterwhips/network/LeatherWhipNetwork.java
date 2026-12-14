@@ -32,15 +32,15 @@ public final class LeatherWhipNetwork {
         registrar.playToClient(
                 WhipShockwavePayload.TYPE,
                 WhipShockwavePayload.STREAM_CODEC,
-                LeatherWhipClientNetwork::handleShockwave);
+                () -> LeatherWhipClientNetwork::handleShockwave);
         registrar.playToClient(
                 AttackSpeedStacksPayload.TYPE,
                 AttackSpeedStacksPayload.STREAM_CODEC,
-                LeatherWhipClientNetwork::handleAttackSpeedStacks);
+                () -> LeatherWhipClientNetwork::handleAttackSpeedStacks);
         registrar.playToClient(
                 HitGlowBurstPayload.TYPE,
                 HitGlowBurstPayload.STREAM_CODEC,
-                LeatherWhipClientNetwork::handleHitGlowBurst);
+                () -> LeatherWhipClientNetwork::handleHitGlowBurst);
     }
 
     public static void sendPrecisionAttack() {

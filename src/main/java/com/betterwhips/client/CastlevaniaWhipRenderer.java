@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import java.util.function.Consumer;
 
-public final class CastlevaniaWhipRenderer extends BlockEntityWithoutLevelRenderer {
+public final class CastlevaniaWhipRenderer extends WhipItemRendererBase {
     private CastlevaniaWhipRenderer(Minecraft mc){super(mc.getBlockEntityRenderDispatcher(),mc.getEntityModels());}
 
     public static void initialize(Consumer<IClientItemExtensions> consumer){
@@ -29,7 +29,7 @@ public final class CastlevaniaWhipRenderer extends BlockEntityWithoutLevelRender
         });
     }
 
-    @Override public void renderByItem(ItemStack item,ItemDisplayContext context,PoseStack stack,MultiBufferSource buffer,int light,int overlay){
+    @Override protected void renderWhip(ItemStack item,ItemDisplayContext context,PoseStack stack,MultiBufferSource buffer,int light,int overlay){
         if(!(item.getItem() instanceof CastlevaniaWhipItem whip))return;
         boolean held=context.firstPerson()||context==ItemDisplayContext.THIRD_PERSON_LEFT_HAND||context==ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
         var geometry=CastlevaniaWhipGeometry.get(whip.kind());

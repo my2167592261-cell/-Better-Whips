@@ -5,6 +5,8 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
@@ -16,7 +18,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 public final class ForgePacketBridge {
-    private static final String VERSION = "14";
+    private static final String VERSION = "18";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BetterWhipsMod.MOD_ID, "whips"),
             () -> VERSION, VERSION::equals, VERSION::equals);
@@ -44,7 +46,10 @@ public final class ForgePacketBridge {
         }
 
         public <T extends CustomPacketPayload> void playToClient(CustomPacketPayload.Type<T> type,
-                StreamCodec<FriendlyByteBuf, T> codec, BiConsumer<T, IPayloadContext> handler) {
+                StreamCodec<FriendlyByteBuf, T> codec, Supplier<BiConsumer<T, IPayloadContext>> clientHandler) {
+
+            BiConsumer<T, IPayloadContext> handler = FMLEnvironment.dist == Dist.CLIENT
+                    ? clientHandler.get() : (message, context) -> {};
             register(type, codec, handler, NetworkDirection.PLAY_TO_CLIENT);
         }
 

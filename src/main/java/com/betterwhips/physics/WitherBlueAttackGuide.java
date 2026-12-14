@@ -7,8 +7,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-/** Destruction's tip-led sampled path, adapted to the full-length 50-bone Wither lash.
- * The actual Verlet positions/velocities are never reset by this controller. */
 public final class WitherBlueAttackGuide {
     public static final double REACH = 150.0D / 16.0D;
     private static final double RELEASE = 0.30D;
@@ -63,8 +61,7 @@ public final class WitherBlueAttackGuide {
                 ? target.getBoundingBox().getCenter() : null;
         Vec3 launch = startTip.subtract(startNodes[points.length - 2]);
         var leader = DestructionWhipAttackPath.sample(startTip, targetPoint, endpoint, targetPoint != null, seed, launch);
-        // A fully extended initial pose can already be at the aim endpoint. In
-        // that case the tip must physically draw back before making its thrust.
+
         double retreatLength = 0.0D;
         if (startTip.distanceToSqr(endpoint) < 1.21D) {
             Vec3 drawBack = startTip.lerp(root, 0.30D);
@@ -76,7 +73,7 @@ public final class WitherBlueAttackGuide {
         }
         var history = DestructionWhipAttackPath.prependPolyline(startNodes, leader);
         double outward = DestructionWhipAttackPath.outwardProgress(rawProgress, RELEASE);
-        // Ease at the ends, retaining the actual momentum through acceleration, not pose assignment.
+
         double progress = outward * outward * (3.0D - 2.0D * outward);
         double traveled = leader.lengthAtProgress(progress);
         thrustActive = rawProgress > 0.0D && rawProgress <= RELEASE
@@ -91,8 +88,7 @@ public final class WitherBlueAttackGuide {
             Vec3 velocity = points[i].subtract(previous[i]).scale(1.0D / dt);
             Vec3 desiredVelocity = lastDesired[i] == null ? velocity : desired.subtract(lastDesired[i]).scale(1.0D / dt);
             lastDesired[i] = desired;
-            // Damped spring forces steer the actual whip rather than overwrite its
-            // momentum. Limit both the acceleration and the path feed-forward speed.
+
             if (desiredVelocity.lengthSqr() > 6400.0D) desiredVelocity = desiredVelocity.normalize().scale(80.0D);
             double gain = (700.0D + 2300.0D * taper * taper) * envelope;
             double damping = (18.0D + 24.0D * taper) * envelope;
@@ -100,7 +96,7 @@ public final class WitherBlueAttackGuide {
             double cap = (1600.0D + 4400.0D * taper) * envelope;
             if (cap <= 0.0D) continue;
             if (acceleration.lengthSqr() > cap * cap) acceleration = acceleration.normalize().scale(cap);
-            // No assignment to previous[]: preserve Verlet momentum when switching forms.
+
             points[i] = points[i].add(acceleration.scale(dt * dt));
         }
     }

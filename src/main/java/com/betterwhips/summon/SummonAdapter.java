@@ -5,7 +5,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
-/** Register once during common setup. Implement only the capabilities supplied by the other mod. */
 public interface SummonAdapter {
     default SummonIdentity identifyDamage(DamageSource source) { return null; }
     default SummonIdentity identifyEntity(Entity entity) { return null; }

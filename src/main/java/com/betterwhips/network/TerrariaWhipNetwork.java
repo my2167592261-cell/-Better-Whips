@@ -26,24 +26,24 @@ public final class TerrariaWhipNetwork {
             if(ctx.player() instanceof ServerPlayer player)
                 TerrariaWhipCombat.tryStart(player,message.offhand()?InteractionHand.OFF_HAND:InteractionHand.MAIN_HAND,message.seed());
         });
-        registrar.playToClient(AttackStarted.TYPE,AttackStarted.CODEC,(message,ctx)->TerrariaWhipClient.accept(message));
-        registrar.playToClient(PossessionHit.TYPE,PossessionHit.CODEC,(message,ctx)->
+        registrar.playToClient(AttackStarted.TYPE,AttackStarted.CODEC,() -> (message,ctx)->TerrariaWhipClient.accept(message));
+        registrar.playToClient(PossessionHit.TYPE,PossessionHit.CODEC,() -> (message,ctx)->
                 PossessionWhipHitEffects.spawn(new Vec3(message.x(),message.y(),message.z()),
                         new Vec3(message.dx(),message.dy(),message.dz())));
-        registrar.playToClient(PossessionMarkState.TYPE,PossessionMarkState.CODEC,(message,ctx)->
+        registrar.playToClient(PossessionMarkState.TYPE,PossessionMarkState.CODEC,() -> (message,ctx)->
                 PossessionMarkVisuals.accept(message.owner(), message.entityId(), message.ticks(), message.omen(), message.darkEnergy()));
-        registrar.playToClient(SummonMarkTrigger.TYPE,SummonMarkTrigger.CODEC,(message,ctx)->
+        registrar.playToClient(SummonMarkTrigger.TYPE,SummonMarkTrigger.CODEC,() -> (message,ctx)->
                 PossessionMarkVisuals.trigger(message.entityId(), message.immunityTicks()));
-        registrar.playToClient(OmenPhantomSpawn.TYPE,OmenPhantomSpawn.CODEC,(message,ctx)->
+        registrar.playToClient(OmenPhantomSpawn.TYPE,OmenPhantomSpawn.CODEC,() -> (message,ctx)->
                 PossessionOmenVisuals.spawnPhantom(message.id(), message.targetId(),
                         new Vec3(message.x(),message.y(),message.z())));
-        registrar.playToClient(OmenBoltSpawn.TYPE,OmenBoltSpawn.CODEC,(message,ctx)->
+        registrar.playToClient(OmenBoltSpawn.TYPE,OmenBoltSpawn.CODEC,() -> (message,ctx)->
                 PossessionOmenVisuals.spawnBolt(message.id(), message.targetId(),
                         new Vec3(message.x(),message.y(),message.z()),
                         new Vec3(message.dx(),message.dy(),message.dz())));
-        registrar.playToClient(OmenBoltImpact.TYPE,OmenBoltImpact.CODEC,(message,ctx)->
+        registrar.playToClient(OmenBoltImpact.TYPE,OmenBoltImpact.CODEC,() -> (message,ctx)->
                 PossessionOmenVisuals.impact(message.id(),new Vec3(message.x(),message.y(),message.z())));
-        registrar.playToClient(DarkHarvestReap.TYPE,DarkHarvestReap.CODEC,(message,ctx)->
+        registrar.playToClient(DarkHarvestReap.TYPE,DarkHarvestReap.CODEC,() -> (message,ctx)->
                 DarkHarvestParticles.reap(message.id(),message.targetId(),new Vec3(message.x(),message.y(),message.z()),
                         new Vec3(message.tx(),message.ty(),message.tz()),message.seed()));
     }
@@ -59,7 +59,7 @@ public final class TerrariaWhipNetwork {
                 ForgePacketBridge.sendToPlayer(player,message);
         }
     }
-    /** Only successful server hits produce a visual strike. */
+
     public static void broadcastPossessionHit(ServerLevel level,Vec3 point,Vec3 direction){
         PossessionHit packet=new PossessionHit(point.x,point.y,point.z,direction.x,direction.y,direction.z);
         for(ServerPlayer viewer:level.players()){
@@ -67,7 +67,7 @@ public final class TerrariaWhipNetwork {
                 ForgePacketBridge.sendToPlayer(viewer,packet);
         }
     }
-    /** Mark is bound to a victim entity and a summoner. Zero ticks removes it immediately. */
+
     public static void broadcastSummonMark(ServerLevel level, UUID owner, LivingEntity victim, int ticks, boolean omen){
         broadcastSummonMark(level,owner,victim,ticks,omen,false);
     }
@@ -86,11 +86,11 @@ public final class TerrariaWhipNetwork {
                 ForgePacketBridge.sendToPlayer(viewer,message);
     }
     public static void broadcastDarkHarvestHit(ServerLevel level,Vec3 point,Vec3 direction){
-        // An independent six-glyph burst; never reuses or stops a tracking head.
+
         broadcastDarkHarvestReap(level,0,DarkHarvestReapMotion.WHIP_HIT_EVENT,
                 point,point.add(direction),level.random.nextLong());
     }
-    /** A pet activated the mark: speed boost lasts for the victim's remaining i-frames. */
+
     public static void broadcastSummonMarkTrigger(ServerLevel level, LivingEntity victim, int immunityTicks) {
         if (immunityTicks <= 0) return;
         SummonMarkTrigger packet = new SummonMarkTrigger(victim.getId(), immunityTicks);
@@ -100,15 +100,13 @@ public final class TerrariaWhipNetwork {
         }
     }
 
-    /** Authoritative omen visual events. Only the server drives the actual damage. */
     public static void broadcastOmenPhantom(ServerLevel level,int id,int targetId,Vec3 position){
         OmenPhantomSpawn msg=new OmenPhantomSpawn(id,targetId,position.x,position.y,position.z);
         for(ServerPlayer viewer:level.players())if(viewer.distanceToSqr(position)<96.0D*96.0D)
             ForgePacketBridge.sendToPlayer(viewer,msg);
     }
     public static void broadcastOmenBolt(ServerLevel level,int id,int targetId,Vec3 position,Vec3 direction){
-        // The launch angle is server-authoritative: a moving victim must not
-        // cause the client to choose a different initial arc on receipt.
+
         OmenBoltSpawn msg=new OmenBoltSpawn(id,targetId,position.x,position.y,position.z,
                 direction.x,direction.y,direction.z);
         for(ServerPlayer viewer:level.players())if(viewer.distanceToSqr(position)<96.0D*96.0D)

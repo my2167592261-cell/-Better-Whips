@@ -58,8 +58,8 @@ public final class WhipWorldConfig {
         if(!mayEdit(p)) { send(p,2); return; }
         if(expected!=revision) { send(p,3); return; }
         try {
-            // UI may not change the administrator's permission switch.
-            WhipConfigSnapshot next=new WhipConfigSnapshot(current.allowEditing,requested.enchantable,requested.offhand,requested.mixedUse,requested.slow,requested.values());
+
+            WhipConfigSnapshot next=new WhipConfigSnapshot(current.allowEditing,requested.enchantable,requested.offhand,requested.mixedUse,requested.slow,requested.witherBreakBlocks,requested.values());
             persist(next); current=next; revision++; WhipDamageConfig.setServerValues(next);
         } catch(IOException|RuntimeException ex) { LOG.error("Better Whips configuration save failed",ex); send(p,4); return; }
         for(ServerPlayer online:owner.getPlayerList().getPlayers()) send(online,online==p?1:0);

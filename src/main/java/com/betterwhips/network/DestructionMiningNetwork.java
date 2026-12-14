@@ -11,7 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 public final class DestructionMiningNetwork {
     private DestructionMiningNetwork(){}
-    public static void register(){var r=ForgePacketBridge.registrar();r.playToServer(Input.TYPE,Input.CODEC,(m,c)->{if(c.player() instanceof ServerPlayer p)DestructionWhipMining.input(p,m.held,m.start);});r.playToClient(State.TYPE,State.CODEC,(m,c)->DestructionMiningClient.receive(m));}
+    public static void register(){var r=ForgePacketBridge.registrar();r.playToServer(Input.TYPE,Input.CODEC,(m,c)->{if(c.player() instanceof ServerPlayer p)DestructionWhipMining.input(p,m.held,m.start);});r.playToClient(State.TYPE,State.CODEC,() -> (m,c)->DestructionMiningClient.receive(m));}
     public static void input(boolean held,boolean start){ForgePacketBridge.sendToServer(new Input(held,start));}
     public static void broadcast(ServerLevel level,ServerPlayer p,boolean active,Vec3 tip,Vec3 dir,BlockPos target){State s=new State(p.getId(),active,tip.x,tip.y,tip.z,dir.x,dir.y,dir.z,target);for(ServerPlayer viewer:level.players())if(viewer==p||viewer.distanceToSqr(p)<=128*128)ForgePacketBridge.sendToPlayer(viewer,s);}
     public record Input(boolean held,boolean start) implements CustomPacketPayload{
